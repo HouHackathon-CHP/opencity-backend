@@ -14,7 +14,7 @@ Chúng tôi duy trì và cập nhật bảo mật cho phiên bản phát hành c
 Nếu bạn phát hiện lỗ hổng bảo mật liên quan đến phân quyền RBAC, cô lập dữ liệu theo `tenant` / `unit_id`, xử lý tệp tải lên, hoặc tích hợp API bên ngoài trong **OpenCity Backend**, vui lòng không công khai chi tiết khai thác trên Issue công cộng mà thông báo riêng cho nhóm phát triển qua:
 
 - **GitHub Security Advisories**: Sử dụng tính năng *Report a vulnerability* tại tab **Security** của repository.
-- **Email**: trantrongchien05@gmail.com
+- **Email**: hotro@opencity.id.vn
 
 ### Quy trình xử lý
 

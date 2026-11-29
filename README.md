@@ -19,6 +19,8 @@
   <img src="https://img.shields.io/badge/FastAPI-0.158-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/Storage-SQLite_%2B_GeoJSON-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
   <img src="https://img.shields.io/badge/Telemetry-WAQI_%2B_OSM-2ea44f?style=flat-square" alt="WAQI OSM">
+  <a href="https://opencity.id.vn/"><img src="https://img.shields.io/badge/Website-opencity.id.vn-0284c7?style=flat-square" alt="Website"></a>
+  <a href="https://houhackathon-chp.github.io/opencity-documents/"><img src="https://img.shields.io/badge/Docs-OpenCity_%26_DX--OS-10b981?style=flat-square" alt="Documentation"></a>
 </p>
 
 </div>
@@ -30,6 +32,8 @@
 **OpenCity Backend** là tầng API nghiệp vụ (Layer 2) phục vụ [Cổng Web OpenCity](https://github.com/HouHackathon-CHP/opencity-frontend) và [Ứng dụng Android Công dân](https://github.com/HouHackathon-CHP/opencity-mobile). Service được triển khai hoàn toàn phía sau API Gateway của [DX-OS Core](https://github.com/HouHackathon-CHP/dxos-core), không mở cổng trực tiếp ra ngoài và mọi yêu cầu đều được xác thực qua gateway headers (`X-DXOS-*`, `X-Internal-Secret`).
 
 Hệ thống kết hợp lưu trữ giao dịch lõi (`dxos-core` Data, SeaweedFS S3, Workflow Engine, AI Triage) với cơ sở dữ liệu SQLite cục bộ và các bộ dữ liệu mở OpenStreetMap / WAQI thời gian thực.
+
+> **Tài liệu kỹ thuật đầy đủ (Kiến trúc, Cài đặt Local, API & Bảo mật):** [https://houhackathon-chp.github.io/opencity-documents/](https://houhackathon-chp.github.io/opencity-documents/)
 
 ---
 
@@ -157,3 +161,6 @@ Mọi route dưới đây được Gateway gắn tiền tố `/api/opencity`. Kh
 2. Đảm bảo thêm `# SPDX-License-Identifier: Apache-2.0` vào tệp mã nguồn mới và chạy `python -m pytest -q` pass trước khi mở Pull Request.
 
 Phát hành theo giấy phép **Apache License 2.0** — xem [LICENSE](LICENSE), [docs/license-audit.md](docs/license-audit.md) và [CHANGELOG.md](CHANGELOG.md).
+
+- **Trang web chính thức:** [https://opencity.id.vn/](https://opencity.id.vn/)
+- **Email hỗ trợ & liên hệ:** `hotro@opencity.id.vn`
