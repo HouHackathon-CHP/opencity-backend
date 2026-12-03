@@ -34,6 +34,11 @@ services:
       SOCIAL_FEEDBACK_DB_PATH: /service/data/social-feedback.sqlite3
       DIGITAL_WARD_DB_PATH: /service/data/digital-ward.sqlite3
       BUS_SEARCH_DB_PATH: /service/data/bus-search.sqlite3
+      TOURISM_SEED_PATH: /service/seed/tourism_osm.geojson
+      FACILITIES_SEED_PATH: /service/seed/facilities_osm.geojson
+      PARKING_SEED_PATH: /service/seed/parking_osm.geojson
+      PARKING_FOOTPRINTS_PATH: /service/seed/parking_footprints.geojson
+      WARDS_BOUNDARIES_PATH: /service/seed/wards_boundaries.geojson
       OSM_OVERPASS_URL: ${OSM_OVERPASS_URL:-https://overpass-api.de/api/interpreter}
     depends_on:
       - data

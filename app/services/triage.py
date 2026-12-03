@@ -113,8 +113,8 @@ async def latest_suggestion(report_id: str, identity: Caller) -> dict:
 async def auto_triage_new_report(report_id: str, tenant: str, created_by: str) -> dict | None:
     """Triggered automatically when a citizen submits a new report.
 
-    Uses dispatcher permissions to analyze the report with PhoBERT Multi-Task:
-    - 12 civic categories mapped to 4 municipal units
+    Uses dispatcher permissions to analyze the report with Multilingual E5 Small:
+    - 4 municipal routing units
     - 3 urgency levels (high / normal / low)
     - Spatiotemporal deduplication against recent candidate reports
     """

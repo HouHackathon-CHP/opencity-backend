@@ -4,6 +4,8 @@ __pycache__/
 *.pyc
 .env
 data/*
+!data/README.md
+!data/LICENSE-wards-MIT.txt
 !data/export.geojson
 !data/tourism_osm.geojson
 !data/.gitkeep

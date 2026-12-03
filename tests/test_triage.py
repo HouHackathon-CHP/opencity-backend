@@ -279,16 +279,16 @@ def test_voice_transcribe_endpoint(monkeypatch):
             "suggested_unit": "transport",
             "urgency": "high",
             "duration_seconds": 2.5,
+            "model_version": "phowhisper-tiny-cc51d32",
         }
 
+    path = "/api/opencity/reports/voice-transcribe"
+    assert client.post(path).status_code == 403
+
     monkeypatch.setattr(core_client, "core_json", fake_voice)
-    files = {"audio": ("test.webm", b"fake audio data", "audio/webm")}
-    resp = client.post("/reports/voice-transcribe", headers=CITIZEN, files=files)
+    resp = client.post(path, headers=CITIZEN, files={"audio": ("test.wav", b"RIFF0000WAVE", "audio/wav")})
     assert resp.status_code == 200
     data = resp.json()
     assert data["text"] == "Đèn tín hiệu ngã tư bị hỏng"
     assert data["suggested_category"] == "Giao thông"
     assert data["urgency"] == "high"
-
-
-

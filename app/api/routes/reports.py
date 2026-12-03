@@ -133,7 +133,7 @@ async def create_report(
 
 @router.post("/reports/voice-transcribe")
 async def transcribe_report_voice(
-    audio: UploadFile = File(..., description="Audio recording of spoken civic report"),
+    audio: UploadFile = File(..., description="PCM WAV recording of spoken civic report"),
     identity: Caller = Depends(caller),
 ) -> dict:
     audio_bytes = await audio.read(25 * 1024 * 1024 + 1)
@@ -142,7 +142,7 @@ async def transcribe_report_voice(
     if len(audio_bytes) > 25 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Dung lượng tệp âm thanh vượt quá 25 MiB.")
 
-    files = {"audio": (audio.filename or "recording.webm", audio_bytes, audio.content_type or "audio/webm")}
+    files = {"audio": (audio.filename or "recording.wav", audio_bytes, audio.content_type or "audio/wav")}
     return await core_client.core_json(
         config.AI_URL, "/transcribe", identity, "POST", files=files
     )
