@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Use with: docker compose -f ../dxos-core/compose.yaml -f compose.stack.yaml up --build -d
+# Included by compose.yaml. This overlay also works with dxos-core/compose.yaml.
 services:
   gateway:
     environment:

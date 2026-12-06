@@ -15,6 +15,7 @@ from app.repositories.reports import (
     save_triage_review, triage_metrics, save_duplicate_review, get_duplicate_reviews,
 )
 from app.services import triage as triage_service
+from app.services import photo_check
 from app.services.reports import (
     matches_image_type, report_view, report_view_with_routing, get_report_record,
     find_instance, visible_report_views, report_dashboard,
@@ -128,7 +129,11 @@ async def create_report(
                              f"Hồ sơ #{record['id'][:8]} đang chờ chọn đơn vị xử lý.")
     if config.AUTO_TRIAGE:
         background_tasks.add_task(_run_auto_triage, record["id"], identity.tenant, identity.user)
-    return {**report_view(record, instance), "warnings": warnings}
+    result = {**report_view(record, instance), "warnings": warnings}
+    if config.VLM_URL and record["payload"].get("attachment_ids"):
+        result["photo_check_enabled"] = True
+        result["photo_check"] = photo_check.schedule(record, identity, background_tasks)
+    return result
 
 
 @router.post("/reports/voice-transcribe")
@@ -154,7 +159,24 @@ async def get_report(report_id: str, identity: Caller = Depends(caller)) -> dict
     instance = await find_instance(report_id, identity)
     if instance:
         instance = await core_client.core_json(config.WORKFLOW_URL, f"/instances/{instance['id']}", identity)
-    return report_view_with_routing(record, instance, routing_for(report_id, identity.tenant))
+    result = report_view_with_routing(record, instance, routing_for(report_id, identity.tenant))
+    if config.VLM_URL and result["attachment_ids"]:
+        result["photo_check_enabled"] = True
+        result["photo_check"] = photo_check.current(record, identity)
+    return result
+
+
+@router.post("/reports/{report_id}/photo-check", status_code=202)
+async def check_report_photo(
+    report_id: str, background_tasks: BackgroundTasks, identity: Caller = Depends(caller),
+) -> dict:
+    record = await get_report_record(report_id, identity)
+    if not config.VLM_URL:
+        raise HTTPException(status_code=503, detail="Kiểm tra ảnh hiện chưa được bật.")
+    result = photo_check.schedule(record, identity, background_tasks)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Phản ánh chưa có ảnh.")
+    return result
 
 
 @router.get("/reports/{report_id}/triage-suggestion")

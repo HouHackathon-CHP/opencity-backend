@@ -11,6 +11,8 @@ persistence helpers; and `app/core` contains configuration, gateway identity and
 DX-OS integration. See
 [`docs/architecture.md`](docs/architecture.md) for the directory contract.
 
+See the [AI training data guide](docs/ai-training-data.md) for dispatcher labels, report revisions, and evaluation splits.
+
 - Validate field report data and image size/type.
 - Compose a tenant-scoped data record, optional stored object, and `report-handling` workflow instance.
 - Return one domain response to the frontend instead of exposing the data/workflow APIs as its application contract.
@@ -28,21 +30,23 @@ DX-OS integration. See
 
 ## Local stack
 
-Keep `dxos-core`, `opencity-backend`, `opencity-ai`, and `opencity-frontend` as sibling directories. The AI image installs pinned Multilingual E5 Small (MIT) and PhoWhisper Tiny (BSD-3-Clause) weights during its first build. Inference runs locally on CPU. Install Docker with the Compose plugin and Python 3.10+. Create `dxos-core/.env` from its `.env.example` and set local secrets. From the `opencity-backend` directory:
+Keep `dxos-core`, `opencity-backend`, `opencity-ai`, and `opencity-frontend` as sibling directories. From `opencity-backend`, start the complete web demo with Docker and Compose 2.20 or newer.
 
-```powershell
-docker compose --env-file ..\dxos-core\.env -f ..\dxos-core\compose.yaml -f compose.stack.yaml up --build -d
-python ..\dxos-core\scripts\smoke.py
-python scripts\smoke_app.py
+```sh
+docker compose up
 ```
 
-The core smoke script provisions the base demo citizen and checks Keycloak, gateway, data and workflow. The application smoke script provisions OpenCity operator accounts, checks feature APIs and seeds small `[DEMO]` fixtures. For a varied report map and SLA dashboard, optionally run `python scripts\seed_dashboard_demo.py` once. All three scripts can be rerun.
+Open [OpenCity](http://localhost:3000) and use citizen self-registration. Compose builds and serves the web frontend, and starts Keycloak, gateway, data, workflow, OpenCity API and CPU AI. The first build needs network access for images, packages and the pinned E5 and PhoWhisper Tiny models. Pass `-d` to run in the background.
 
-The Compose command adds an internal `opencity-backend` service and configures the core gateway's optional `opencity` upstream. This backend has no published port. Browser requests use `http://localhost:8000/api/opencity/...`. The gateway injects identity headers; direct unauthenticated calls to this backend fail. Private routes require a valid Keycloak access token. Start the [web frontend](https://github.com/HouHackathon-CHP/opencity-frontend) or [Android app](https://github.com/HouHackathon-CHP/opencity-mobile) separately using its README.
+The demo publishes only on loopback. `compose.demo.env` supplies public local defaults. An ignored `.env` in `opencity-backend` can override those values. Use private secrets and deployment-specific identity and proxy settings for a shared installation. To enable Qwen3.5-9B photo verification before running the same command on a compatible GPU host, see [photo check setup](docs/photo-check.md).
+
+The backend is internal. The browser uses `http://localhost:8000/api/opencity/...` and the gateway injects identity headers. Private routes require a valid Keycloak access token. The [Android app](https://github.com/HouHackathon-CHP/opencity-mobile) has its own build instructions.
+
+To provision optional staff demo accounts and fixtures, create `dxos-core/.env` from its example and set local secrets. Use the same `KEYCLOAK_ADMIN_PASSWORD` in both projects' local `.env` files, then run `python ../dxos-core/scripts/smoke.py` and `python scripts/smoke_app.py`. For a varied report map and SLA dashboard, run `python scripts/seed_dashboard_demo.py`. All three scripts can be rerun.
 
 The local Compose stack also permits anonymous GET requests for published bulletins, active hotlines, visible air-quality stations, and bus lookup through the gateway. These requests use the configured public tenant `demo`; logged-in users retain their own tenant scope. POST/PUT/PATCH/DELETE, private routes, hidden air-quality stations, and the generic core APIs still require a token. Change the public tenant and review the route allowlist in `compose.stack.yaml` before deploying another tenant.
 
-To load live air-quality readings from WAQI, set `WAQI_API_TOKEN` in the ignored `dxos-core/.env` and recreate `opencity-backend` with the combined Compose files. The token is passed to the backend by `compose.stack.yaml`; do not commit its value. The public tenant automatically refreshes WAQI map points within the Hanoi bounds on first access and every 15 minutes. Points without a current AQI remain visible with an empty reading; missing measurements are never invented. Operators can run `/air-quality/sync` to force a refresh. A token previously saved through the operator UI takes precedence over the environment value.
+To load live air-quality readings from WAQI, set `WAQI_API_TOKEN` in the ignored `opencity-backend/.env` and run `docker compose up -d` again. The public tenant automatically refreshes WAQI map points within the Hanoi bounds on first access and every 15 minutes. Points without a current AQI remain visible with an empty reading. Operators can run `/air-quality/sync` to force a refresh. A token previously saved through the operator UI takes precedence over the environment value.
 
 The backend image includes `data/bus_osm.geojson`, a static OpenStreetMap snapshot dated 2026-11-11. The service imports it into the persistent volume on first bus lookup with an empty database. See the [data notices](data/README.md) for the other snapshots, attribution and license information.
 
@@ -139,4 +143,4 @@ This is a prototype API. The core still needs server-side anti-malware scanning,
 
 ## License
 
-Apache-2.0. The four direct Python packages are pinned and gated against reviewed OSI-approved licenses. See [`docs/license-audit.md`](docs/license-audit.md) for the limit of that check.
+Apache-2.0. [LICENSE](LICENSE) contains the full text. The five direct Python packages are pinned and checked against reviewed OSI-approved licenses. See the [license audit](docs/license-audit.md) for model weights, datasets and external service terms.

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "pothole-1-1",
+    "image": "pothole-1.jpg",
+    "expected": "supports",
+    "title": "Đường nhựa nứt lún",
+    "description": "Mặt đường nhựa bị hư hỏng, có chỗ nứt và lún sâu."
+  },
+  {
+    "id": "pothole-1-2",
+    "image": "pothole-1.jpg",
+    "expected": "mismatch",
+    "title": "Rác tồn đọng",
+    "description": "Đống rác sinh hoạt khá lớn đang tràn ra giữa lòng đường."
+  },
+  {
+    "id": "pothole-1-3",
+    "image": "pothole-1.jpg",
+    "expected": "insufficient",
+    "title": "Đo độ sâu ổ gà",
+    "description": "Vị trí này có ổ gà sâu đúng 30 cm, vượt mức an toàn."
+  },
+  {
+    "id": "pothole-2-1",
+    "image": "pothole-2.jpg",
+    "expected": "supports",
+    "title": "Mặt đường thủng",
+    "description": "Trên phần mặt đường nhựa có ổ gà và phần rìa bị vỡ."
+  },
+  {
+    "id": "pothole-2-2",
+    "image": "pothole-2.jpg",
+    "expected": "mismatch",
+    "title": "Đèn giao thông gãy",
+    "description": "Cột đèn giao thông đã gãy ngang và đổ xuống đường."
+  },
+  {
+    "id": "pothole-2-3",
+    "image": "pothole-2.jpg",
+    "expected": "insufficient",
+    "title": "Ổ gà tái xuất hiện",
+    "description": "Ổ gà này đã được vá tuần trước nhưng lại sụt xuống ngay sau trận mưa đêm qua."
+  },
+  {
+    "id": "overflow-1-1",
+    "image": "overflow-1.jpg",
+    "expected": "supports",
+    "title": "Rác vương vãi quanh điểm tập kết",
+    "description": "Rác sinh hoạt rải rộng trên mặt đất quanh thùng chứa."
+  },
+  {
+    "id": "overflow-1-2",
+    "image": "overflow-1.jpg",
+    "expected": "mismatch",
+    "title": "Cây đổ",
+    "description": "Cây lớn bật gốc, chắn ngang lối đi bộ."
+  },
+  {
+    "id": "overflow-1-3",
+    "image": "overflow-1.jpg",
+    "expected": "insufficient",
+    "title": "Bỏ chuyến thu gom",
+    "description": "Xe thu gom đã bỏ chuyến ba ngày liên tiếp ở điểm thùng rác này."
+  },
+  {
+    "id": "overflow-2-1",
+    "image": "overflow-2.jpg",
+    "expected": "supports",
+    "title": "Rác tràn khỏi thùng",
+    "description": "Rác chất đầy trong thùng và vương vãi ra cạnh thùng."
+  },
+  {
+    "id": "overflow-2-2",
+    "image": "overflow-2.jpg",
+    "expected": "mismatch",
+    "title": "Rào chắn giao thông",
+    "description": "Hàng rào thi công bằng kim loại chắn kín đường đi bộ."
+  },
+  {
+    "id": "overflow-2-3",
+    "image": "overflow-2.jpg",
+    "expected": "insufficient",
+    "title": "Mùi hôi ở điểm rác",
+    "description": "Mùi hôi từ thùng rác này gây khó thở cho người đi ngang."
+  },
+  {
+    "id": "flood-1",
+    "image": "flood.jpg",
+    "expected": "supports",
+    "title": "Đường ngập",
+    "description": "Nước ngập phủ lên một phần lòng đường."
+  },
+  {
+    "id": "flood-2",
+    "image": "flood.jpg",
+    "expected": "mismatch",
+    "title": "Rác tràn từ thùng",
+    "description": "Rác sinh hoạt đang tràn ra khỏi một thùng chứa công cộng."
+  },
+  {
+    "id": "flood-3",
+    "image": "flood.jpg",
+    "expected": "insufficient",
+    "title": "Mức nước ngập",
+    "description": "Nước ngập sâu hơn 50 cm trên làn xe."
+  },
+  {
+    "id": "fallen-tree-1",
+    "image": "fallen-tree.jpg",
+    "expected": "supports",
+    "title": "Cây đổ chắn lối",
+    "description": "Cây đã đổ ngang lối đi, cản người đi bộ và xe đạp."
+  },
+  {
+    "id": "fallen-tree-2",
+    "image": "fallen-tree.jpg",
+    "expected": "mismatch",
+    "title": "Thùng rác quá tải",
+    "description": "Thùng rác công cộng đã đầy và rác đang tràn ra."
+  },
+  {
+    "id": "fallen-tree-3",
+    "image": "fallen-tree.jpg",
+    "expected": "insufficient",
+    "title": "Nguyên nhân cây đổ",
+    "description": "Cây này bị người đi đường cố ý cưa gốc, dẫn đến đổ chắn lối."
+  },
+  {
+    "id": "damaged-lamp-1",
+    "image": "damaged-lamp.jpg",
+    "expected": "supports",
+    "title": "Cột đèn đường bị đổ",
+    "description": "Cột đèn đường đã đổ nằm sát mặt đất ở cạnh lối đi."
+  },
+  {
+    "id": "damaged-lamp-2",
+    "image": "damaged-lamp.jpg",
+    "expected": "mismatch",
+    "title": "Mặt đường bị ngập",
+    "description": "Nước đọng phủ kín cả làn xe sau mưa."
+  },
+  {
+    "id": "damaged-lamp-3",
+    "image": "damaged-lamp.jpg",
+    "expected": "insufficient",
+    "title": "Đèn đường chập chờn",
+    "description": "Đèn đường này bật tắt liên tục nhiều lần vào ban đêm."
+  },
+  {
+    "id": "obstruction-1",
+    "image": "obstruction.jpg",
+    "expected": "supports",
+    "title": "Công trình chắn lối đi",
+    "description": "Rào công trình cản lối đi bộ trên tuyến đường."
+  },
+  {
+    "id": "obstruction-2",
+    "image": "obstruction.jpg",
+    "expected": "mismatch",
+    "title": "Cây đổ lên đường",
+    "description": "Một thân cây lớn đổ ngang lối đi."
+  },
+  {
+    "id": "obstruction-3",
+    "image": "obstruction.jpg",
+    "expected": "insufficient",
+    "title": "Rào cản kéo dài",
+    "description": "Rào thi công chắn lối liên tục trọn ba ngày qua."
+  }
+]
