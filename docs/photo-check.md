@@ -1,3 +1,17 @@
+<!-- Copyright 2026 HouHackathon-CHP
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License. -->
+
 # Đối chiếu ảnh với nội dung phản ánh
 
 OpenCity chạy kiểm tra ảnh ở nền sau khi lưu hồ sơ. Qwen mô tả ảnh trước, sau đó đối chiếu phần quan sát với nội dung phản ánh. Trang chi tiết cho biết ảnh hỗ trợ sự cố chính, ảnh lệch nội dung hoặc chưa đủ căn cứ, kèm các dấu hiệu nhìn thấy. Ví dụ, xe lật và kính vỡ hỗ trợ mô tả tai nạn giao thông dù ảnh chỉ cho thấy một phần hiện trường. Hồ sơ cũ có ảnh hỗ trợ kiểm tra theo yêu cầu. Cán bộ có thể dùng cảnh báo ảnh lệch nội dung khi xem xét hồ sơ.
