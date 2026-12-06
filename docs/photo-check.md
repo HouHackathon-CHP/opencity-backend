@@ -1,6 +1,10 @@
 # Đối chiếu ảnh với nội dung phản ánh
 
-OpenCity chạy kiểm tra ảnh ở nền sau khi lưu hồ sơ. Qwen mô tả ảnh trước, sau đó đối chiếu phần quan sát với nội dung phản ánh. Trang chi tiết hiển thị ảnh hỗ trợ mô tả, ảnh lệch nội dung hoặc chưa đủ bằng chứng, kèm quan sát từ lượt đọc ảnh. Hồ sơ cũ có ảnh hỗ trợ kiểm tra theo yêu cầu. Phán quyết của cán bộ và việc tiếp nhận hồ sơ vẫn theo luồng nghiệp vụ hiện tại.
+OpenCity chạy kiểm tra ảnh ở nền sau khi lưu hồ sơ. Qwen mô tả ảnh trước, sau đó đối chiếu phần quan sát với nội dung phản ánh. Trang chi tiết cho biết ảnh hỗ trợ sự cố chính, ảnh lệch nội dung hoặc chưa đủ căn cứ, kèm các dấu hiệu nhìn thấy. Ví dụ, xe lật và kính vỡ hỗ trợ mô tả tai nạn giao thông dù ảnh chỉ cho thấy một phần hiện trường. Hồ sơ cũ có ảnh hỗ trợ kiểm tra theo yêu cầu. Cán bộ có thể dùng cảnh báo ảnh lệch nội dung khi xem xét hồ sơ.
+
+## Kiểm tra nội dung trước khi tiếp nhận
+
+Khi cấu hình dịch vụ Qwen, backend kiểm tra tiêu đề và mô tả trước khi tạo hồ sơ. Nội dung rõ ràng chỉ là gõ thử, trêu đùa hoặc quảng cáo bị trả `422` để người gửi bổ sung sự việc. Phản ánh còn mơ hồ, ngắn hoặc không dấu vẫn được tiếp nhận. Khi Qwen đang bận, lỗi hoặc vượt quá sáu giây, hồ sơ tiếp tục đi qua luồng nghiệp vụ thông thường. Cảnh báo ảnh lệch nội dung chỉ xuất hiện trong chi tiết phản ánh.
 
 ## Trọng số và giấy phép
 
