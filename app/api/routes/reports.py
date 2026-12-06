@@ -53,6 +53,31 @@ def get_triage_metrics(identity: Caller = Depends(caller)) -> dict:
     return triage_metrics(identity.tenant)
 
 
+@router.post("/reports/voice-transcribe")
+async def voice_transcribe_report(
+    audio: UploadFile = File(...),
+    identity: Caller = Depends(caller),
+) -> dict:
+    audio_bytes = await audio.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Empty audio file")
+    resp = await core_client.core_response(
+        config.AI_URL,
+        "/transcribe",
+        identity,
+        "POST",
+        files={"audio": (audio.filename or "voice.m4a", audio_bytes, audio.content_type or "audio/mp4")},
+    )
+    if resp.status_code >= 400:
+        detail = resp.text
+        try:
+            detail = resp.json().get("detail", detail)
+        except Exception:
+            pass
+        raise HTTPException(status_code=resp.status_code, detail=detail)
+    return resp.json()
+
+
 @router.post("/reports", status_code=201)
 async def create_report(
     title: str = Form(min_length=5, max_length=120),
