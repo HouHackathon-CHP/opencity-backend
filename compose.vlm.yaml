@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# Optional overlay for the OpenCity stack.
+services:
+  opencity-backend:
+    environment:
+      VLM_URL: http://opencity-vlm:8080
+      VLM_MODEL_REVISION: ${OPENCITY_VLM_MODEL_REVISION:-3885219b6810b007914f3a7950a8d1b469d598a5}
+    networks:
+      - default
+      - vlm
+
+  opencity-vlm:
+    image: ${OPENCITY_VLM_IMAGE:-ghcr.io/ggml-org/llama.cpp@sha256:17fc3f82732424c3c12f015838fdfa1ddf3b61340e11c15872a8685364362df8}
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --alias
+      - opencity-qwen3-vl
+      - --model
+      - /models/${OPENCITY_VLM_WEIGHTS_FILE:-Qwen3.5-9B-Q8_0.gguf}
+      - --mmproj
+      - /models/${OPENCITY_VLM_PROJECTOR_FILE:-mmproj-F16.gguf}
+      - --n-gpu-layers
+      - "${OPENCITY_VLM_GPU_LAYERS:-99}"
+      - --ctx-size
+      - "4096"
+      - --parallel
+      - "1"
+      - --reasoning
+      - "off"
+      - --chat-template-kwargs
+      - '{"enable_thinking":false}'
+      - --image-max-tokens
+      - "512"
+      - --no-webui
+      - --log-verbosity
+      - "2"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${OPENCITY_VLM_DEVICE:-0}"]
+              capabilities: [gpu]
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    volumes:
+      - ${OPENCITY_VLM_MODELS:-vlm-models}:/models:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - vlm
+    restart: unless-stopped
+
+networks:
+  vlm:
+    internal: true
+
+volumes:
+  vlm-models:

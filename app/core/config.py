@@ -20,6 +20,10 @@ INTERNAL_SECRET = os.getenv("INTERNAL_GATEWAY_SECRET", "")
 DATA_URL = os.getenv("DATA_URL", "http://data:8000")
 WORKFLOW_URL = os.getenv("WORKFLOW_URL", "http://workflow:8000")
 AI_URL = os.getenv("AI_URL", "http://opencity-ai:8000")
+VLM_URL = os.getenv("VLM_URL", "").rstrip("/")
+VLM_MODEL_REVISION = os.getenv("VLM_MODEL_REVISION", "52d6c8ffea26cc873ac5ad116f8631268d7eb503")
+VLM_REQUEST_TIMEOUT = int(os.getenv("VLM_REQUEST_TIMEOUT", "35"))
+VLM_JOB_TIMEOUT = 2 * VLM_REQUEST_TIMEOUT + 20
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
 REPORT_CATEGORIES = {"Hạ tầng", "Môi trường", "Giao thông", "Chiếu sáng", "Cây xanh", "Khác"}
@@ -63,3 +67,5 @@ TOURISM_DB_PATH = os.getenv("TOURISM_DB_PATH", "data/tourism.sqlite3")
 TOURISM_SEED_PATH = os.getenv("TOURISM_SEED_PATH", "data/tourism_osm.geojson")
 FACILITIES_DB_PATH = os.getenv("FACILITIES_DB_PATH", "data/facilities.sqlite3")
 VALID_UNITS = frozenset(REPORT_UNITS.values())
+AUTO_TRIAGE = os.getenv("AUTO_TRIAGE", "true").lower() in ("true", "1", "yes")
+

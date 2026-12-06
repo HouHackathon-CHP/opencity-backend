@@ -1,26 +1,18 @@
-# Copyright 2026 HouHackathon-CHP
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
-# Use with: docker compose -f ../dxos-core/compose.yaml -f compose.stack.yaml up --build -d
+# SPDX-License-Identifier: Apache-2.0
+# Included by compose.yaml. This overlay also works with dxos-core/compose.yaml.
 services:
   gateway:
     environment:
       EXTRA_UPSTREAMS: '{"opencity":"http://opencity-backend:8000"}'
       PUBLIC_GET_ROUTES: >-
-        {"opencity":{"tenant":"demo","paths":["docs","redoc","openapi.json","bulletins","bulletins/{id}","hotlines","air-quality/summary","air-quality/stations","air-quality/stations/{id}","bus/routes","bus/routes/{id}","bus/stops","bus/stops/{id}","bus/find","bus/walk-route","bus/audit","tourism","tourism/destinations","tourism/categories","tourism/districts","facilities","parking","parking/footprints","parking/{id}","wards","wards/{id}"]}}
+        {"opencity":{"tenant":"demo","paths":["bulletins","bulletins/{id}","hotlines","air-quality/summary","air-quality/stations","air-quality/stations/{id}","bus/routes","bus/routes/{id}","bus/stops","bus/stops/{id}","bus/find","bus/audit","tourism","facilities"]}}
     depends_on:
       - opencity-backend
+
+  opencity-ai:
+    build: ../opencity-ai
+    environment:
+      INTERNAL_GATEWAY_SECRET: ${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}
 
   opencity-backend:
     build: ../opencity-backend
@@ -42,6 +34,11 @@ services:
       SOCIAL_FEEDBACK_DB_PATH: /service/data/social-feedback.sqlite3
       DIGITAL_WARD_DB_PATH: /service/data/digital-ward.sqlite3
       BUS_SEARCH_DB_PATH: /service/data/bus-search.sqlite3
+      TOURISM_SEED_PATH: /service/seed/tourism_osm.geojson
+      FACILITIES_SEED_PATH: /service/seed/facilities_osm.geojson
+      PARKING_SEED_PATH: /service/seed/parking_osm.geojson
+      PARKING_FOOTPRINTS_PATH: /service/seed/parking_footprints.geojson
+      WARDS_BOUNDARIES_PATH: /service/seed/wards_boundaries.geojson
       OSM_OVERPASS_URL: ${OSM_OVERPASS_URL:-https://overpass-api.de/api/interpreter}
     depends_on:
       - data
@@ -49,11 +46,6 @@ services:
       - opencity-ai
     volumes:
       - opencity-bulletins:/service/data
-
-  opencity-ai:
-    build: ../opencity-ai
-    environment:
-      INTERNAL_GATEWAY_SECRET: ${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}
 
 volumes:
   opencity-bulletins:

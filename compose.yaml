@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+name: opencity
+
+include:
+  - path:
+      - ../dxos-core/compose.yaml
+      - compose.stack.yaml
+      - compose.vlm.yaml
+      - compose.app.yaml
+      - compose.ai.${OPENCITY_AI_MODE:-cpu}.yaml
+    env_file: compose.demo.env

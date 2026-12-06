@@ -14,12 +14,16 @@
 
 """Prepare tenant-scoped report data for the separate OpenCity AI service."""
 
+import logging
 from fastapi import HTTPException
 
 from app.core import config, core_client
 from app.core.security import Caller
 from app.repositories.reports import save_triage_suggestion, triage_suggestion_for
 from app.services.reports import get_report_record, visible_report_views
+
+logger = logging.getLogger("opencity.triage")
+
 
 
 SEED_EXAMPLES = [
@@ -66,11 +70,16 @@ async def generate_suggestion(report_id: str, identity: Caller) -> dict:
     examples = [{"label": unit, "text": text} for unit, text in SEED_EXAMPLES]
     examples.extend({"label": item["assigned_unit"], "text": report_text(item)}
                     for item in others if item["assigned_unit"] in config.VALID_UNITS)
-    candidates = [{
-        "id": item["id"], "text": report_text(item),
-        "latitude": item.get("latitude"), "longitude": item.get("longitude"),
-        "created_at": item.get("created_at"),
-    } for item in others[:150]]
+    candidates = [
+        {
+            "id": item["id"],
+            "text": report_text(item),
+            "latitude": item.get("latitude"),
+            "longitude": item.get("longitude"),
+            "created_at": item.get("created_at"),
+        }
+        for item in others[:150]
+    ]
     analysis = await core_client.core_json(
         config.AI_URL, "/analyze", identity, "POST",
         json_body={
@@ -112,3 +121,24 @@ async def latest_suggestion(report_id: str, identity: Caller) -> dict:
     if suggestion is None:
         raise HTTPException(status_code=404, detail="No triage suggestion yet")
     return {**suggestion, "stale": suggestion["source_updated_at"] != record["updated_at"]}
+
+
+async def auto_triage_new_report(report_id: str, tenant: str, created_by: str) -> dict | None:
+    """Triggered automatically when a citizen submits a new report.
+
+    Uses dispatcher permissions to analyze the report with Multilingual E5 Small:
+    - 4 municipal routing units
+    - 3 urgency levels (high / normal / low)
+    - Spatiotemporal deduplication against recent candidate reports
+    """
+    try:
+        system_caller = Caller(
+            user="ai-triage-daemon",
+            tenant=tenant,
+            roles=frozenset({"reports_dispatcher", "operator", "citizen"}),
+        )
+        return await generate_suggestion(report_id, system_caller)
+    except Exception as exc:
+        logger.warning("Automatic AI triage for report %s failed (non-blocking): %s", report_id, exc)
+        return None
+
