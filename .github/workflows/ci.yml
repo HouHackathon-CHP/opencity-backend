@@ -45,14 +45,14 @@ jobs:
     steps:
       - name: Deploy opencity-backend over SSH
         env:
-          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY || secrets.OPENCITY_BACKEND }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY || secrets.OPENCITY_BACKEND || secrets.BACK }}
           SERVER_HOST: ${{ secrets.SERVER_HOST || vars.SERVER_HOST || '118.70.222.137' }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || vars.SERVER_PORT || '2222' }}
           SERVER_USER: ${{ secrets.SERVER_USER || vars.SERVER_USER || 'chp' }}
           TARGET_REF: ${{ inputs.target_ref || github.ref_name || 'main' }}
         run: |
           if [ -z "$SERVER_SSH_KEY" ]; then
-            echo "::error::SERVER_SSH_KEY secret is empty or not granted access to this repository."
+            echo "::error::No deployment key was provided by SERVER_SSH_KEY, OPENCITY_BACKEND, or BACK."
             exit 1
           fi
           mkdir -p ~/.ssh
