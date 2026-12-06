@@ -3,6 +3,7 @@
 
 import os
 import asyncio
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
 os.environ["INTERNAL_GATEWAY_SECRET"] = "test-secret"
@@ -20,6 +21,76 @@ DISPATCHER = {"X-Internal-Secret": "test-secret", "X-DXOS-User": "dispatcher-1",
               "X-DXOS-Tenant": "tenant-1", "X-DXOS-Roles": "reports_dispatcher"}
 CITIZEN = {**DISPATCHER, "X-DXOS-User": "citizen-1", "X-DXOS-Roles": "citizen"}
 OUTSIDER = {**DISPATCHER, "X-DXOS-Tenant": "tenant-2"}
+
+
+def test_human_urgency_label_is_tenant_scoped_and_matches_report_version(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "REPORT_DB_PATH", str(tmp_path / "routing.sqlite3"))
+    record = {"id": "review-1", "kind": "field-report", "created_by": "citizen-1",
+              "updated_at": "2026-11-01T10:00:00+00:00"}
+
+    async def fake_core(base, path, identity):
+        assert base == config.DATA_URL and path == "/records/review-1"
+        if identity.tenant != "tenant-1":
+            raise HTTPException(status_code=404)
+        return record
+
+    monkeypatch.setattr(core_client, "core_json", fake_core)
+    url = "/reports/review-1/urgency-review"
+    body = {"urgency": "high", "source_updated_at": record["updated_at"]}
+    assert client.post(url, headers=CITIZEN, json=body).status_code == 403
+    assert client.post(url, headers=OUTSIDER, json=body).status_code == 404
+    assert client.post(url, headers=DISPATCHER, json={**body, "urgency": "urgent"}).status_code == 422
+    assert client.get(url, headers=DISPATCHER).json() is None
+    first = client.post(url, headers=DISPATCHER, json=body)
+    assert first.status_code == 200
+    assert first.json()["urgency"] == "high"
+    assert first.json()["source_updated_at"] == body["source_updated_at"]
+    updated = client.post(url, headers=DISPATCHER, json={**body, "urgency": "normal"})
+    assert updated.status_code == 200
+    assert client.get(url, headers=DISPATCHER).json() == updated.json()
+    record["updated_at"] = "2026-11-02T10:00:00+00:00"
+    assert client.post(url, headers=DISPATCHER, json=body).status_code == 409
+    assert client.get(url, headers=DISPATCHER).json() is None
+
+
+def test_duplicate_training_label_requires_two_distinct_current_reports(monkeypatch, tmp_path):
+    database = tmp_path / "routing.sqlite3"
+    monkeypatch.setattr(config, "REPORT_DB_PATH", str(database))
+    reports = {
+        rid: {"id": rid, "kind": "field-report", "created_by": "citizen-1", "updated_at": version}
+        for rid, version in {"a": "2026-11-01T10:00:00+00:00", "b": "2026-11-02T10:00:00+00:00"}.items()
+    }
+
+    async def fake_core(base, path, identity):
+        assert base == config.DATA_URL
+        rid = path.rsplit("/", 1)[-1]
+        if rid not in reports or identity.tenant != "tenant-1":
+            raise HTTPException(status_code=404)
+        return reports[rid]
+
+    monkeypatch.setattr(core_client, "core_json", fake_core)
+    url = "/reports/a/duplicate-reviews"
+    body = {"similar_report_id": "b", "is_duplicate": True, "source_updated_at": reports["a"]["updated_at"],
+            "similar_updated_at": reports["b"]["updated_at"]}
+    assert client.get(url, headers=OUTSIDER).status_code == 404
+    assert client.get("/reports/x/duplicate-reviews", headers=DISPATCHER).status_code == 404
+    assert client.post(url, headers=OUTSIDER, json=body).status_code == 404
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_report_id": "x"}).status_code == 404
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_report_id": "a"}).status_code == 422
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_updated_at": None}).status_code == 422
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_updated_at": body["source_updated_at"]}).status_code == 409
+    assert client.post(url, headers=DISPATCHER, json=body).status_code == 200
+    reverse = {"similar_report_id": "a", "is_duplicate": False, "source_updated_at": body["similar_updated_at"],
+               "similar_updated_at": body["source_updated_at"]}
+    assert client.post("/reports/b/duplicate-reviews", headers=DISPATCHER, json=reverse).status_code == 200
+    with sqlite3.connect(database) as db:
+        rows = db.execute("""SELECT report_id, similar_report_id, source_updated_at, similar_updated_at, is_duplicate
+                             FROM duplicate_training_reviews""").fetchall()
+    assert rows == [("a", "b", body["source_updated_at"], body["similar_updated_at"], 0)]
+    response = client.post(url, headers=DISPATCHER, json={"similar_report_id": "b", "is_duplicate": True})
+    assert response.status_code == 200
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT COUNT(*) FROM duplicate_training_reviews").fetchone() == (0,)
 
 
 def test_suggestion_is_scoped_and_dispatch_review_is_audited(monkeypatch, tmp_path):

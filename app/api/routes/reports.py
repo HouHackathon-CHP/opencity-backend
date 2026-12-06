@@ -1,18 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 from contextlib import closing
 from datetime import datetime, timezone
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Path, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.core import config, core_client
 from app.core.security import Caller, caller, can_dispatch, require_manager
 from app.services.notifications import add_notification
-from app.schemas.reports import DispatchInput, TransferInput, NoteInput
+from app.schemas.reports import DispatchInput, TransferInput, NoteInput, UrgencyReview, UrgencyReviewInput
 from app.repositories.reports import (
     report_db, routing_for, add_report_event, triage_suggestion_for,
     save_triage_review, triage_metrics, save_duplicate_review, get_duplicate_reviews,
+    get_urgency_review, save_urgency_review,
 )
 from app.services import triage as triage_service
 from app.services import photo_check
@@ -22,6 +24,8 @@ from app.services.reports import (
 )
 
 router = APIRouter()
+REPORT_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
+ReviewReportId = Annotated[str, Path(min_length=1, max_length=128, pattern=REPORT_ID_PATTERN)]
 
 
 @router.get("/reports")
@@ -193,27 +197,61 @@ async def generate_triage_suggestion(report_id: str, identity: Caller = Depends(
     return await triage_service.generate_suggestion(report_id, identity)
 
 
+@router.get("/reports/{report_id}/urgency-review", response_model=UrgencyReview | None)
+async def read_urgency_review(report_id: ReviewReportId, identity: Caller = Depends(caller)) -> dict | None:
+    if not can_dispatch(identity):
+        raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    record = await get_report_record(report_id, identity)
+    return get_urgency_review(identity.tenant, report_id, record["updated_at"])
+
+
+@router.post("/reports/{report_id}/urgency-review", response_model=UrgencyReview)
+async def record_urgency_review(
+    report_id: ReviewReportId, body: UrgencyReviewInput, identity: Caller = Depends(caller),
+) -> dict:
+    if not can_dispatch(identity):
+        raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    record = await get_report_record(report_id, identity)
+    if body.source_updated_at != record["updated_at"]:
+        raise HTTPException(status_code=409, detail="Nội dung phản ánh đã thay đổi. Hãy mở lại hồ sơ trước khi xác nhận.")
+    return save_urgency_review(identity, report_id, record["updated_at"], body.urgency)
+
+
 class DuplicateReviewInput(BaseModel):
-    similar_report_id: str = Field(min_length=1, max_length=128)
+    similar_report_id: str = Field(min_length=1, max_length=128, pattern=REPORT_ID_PATTERN)
     is_duplicate: bool
     merge: bool = False
+    source_updated_at: str | None = Field(default=None, min_length=1, max_length=64)
+    similar_updated_at: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 @router.get("/reports/{report_id}/duplicate-reviews")
-def list_duplicate_reviews(report_id: str, identity: Caller = Depends(caller)) -> list[dict]:
+async def list_duplicate_reviews(report_id: ReviewReportId, identity: Caller = Depends(caller)) -> list[dict]:
     if not can_dispatch(identity):
         raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    await get_report_record(report_id, identity)
     return get_duplicate_reviews(identity.tenant, report_id)
 
 
 @router.post("/reports/{report_id}/duplicate-reviews")
-def record_duplicate_review(
-    report_id: str, body: DuplicateReviewInput, identity: Caller = Depends(caller)
+async def record_duplicate_review(
+    report_id: ReviewReportId, body: DuplicateReviewInput, identity: Caller = Depends(caller)
 ) -> dict:
     if not can_dispatch(identity):
         raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    if report_id == body.similar_report_id:
+        raise HTTPException(status_code=422, detail="Hãy chọn hai hồ sơ khác nhau.")
+    record = await get_report_record(report_id, identity)
+    similar = await get_report_record(body.similar_report_id, identity)
+    versions = None
+    if body.source_updated_at is not None or body.similar_updated_at is not None:
+        if body.source_updated_at is None or body.similar_updated_at is None:
+            raise HTTPException(status_code=422, detail="Cần phiên bản của cả hai hồ sơ.")
+        versions = (record["updated_at"], similar["updated_at"])
+        if (body.source_updated_at, body.similar_updated_at) != versions:
+            raise HTTPException(status_code=409, detail="Nội dung phản ánh đã thay đổi. Hãy mở lại hồ sơ trước khi xác nhận.")
     result = save_duplicate_review(
-        identity.tenant, report_id, body.similar_report_id, body.is_duplicate, identity.user
+        identity.tenant, report_id, body.similar_report_id, body.is_duplicate, identity.user, versions=versions,
     )
     if body.is_duplicate and body.merge:
         with closing(report_db()) as connection:

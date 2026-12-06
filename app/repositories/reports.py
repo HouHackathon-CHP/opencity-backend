@@ -61,6 +61,12 @@ def report_db() -> sqlite3.Connection:
             reviewed_by TEXT NOT NULL, reviewed_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS triage_reviews_tenant ON triage_reviews(tenant);
+        CREATE TABLE IF NOT EXISTS urgency_reviews (
+            tenant TEXT NOT NULL, report_id TEXT NOT NULL, source_updated_at TEXT NOT NULL,
+            urgency TEXT NOT NULL CHECK (urgency IN ('high', 'normal', 'low')),
+            reviewed_by TEXT NOT NULL, reviewed_at TEXT NOT NULL,
+            PRIMARY KEY (tenant, report_id, source_updated_at)
+        );
         CREATE TABLE IF NOT EXISTS duplicate_reviews (
             id TEXT PRIMARY KEY, tenant TEXT NOT NULL, report_id TEXT NOT NULL,
             similar_report_id TEXT NOT NULL, is_duplicate INTEGER NOT NULL,
@@ -68,6 +74,14 @@ def report_db() -> sqlite3.Connection:
         );
         CREATE UNIQUE INDEX IF NOT EXISTS duplicate_reviews_unique
             ON duplicate_reviews(tenant, report_id, similar_report_id);
+        CREATE TABLE IF NOT EXISTS duplicate_training_reviews (
+            tenant TEXT NOT NULL, report_id TEXT NOT NULL, similar_report_id TEXT NOT NULL,
+            source_updated_at TEXT NOT NULL, similar_updated_at TEXT NOT NULL,
+            is_duplicate INTEGER NOT NULL CHECK (is_duplicate IN (0, 1)),
+            reviewed_by TEXT NOT NULL, reviewed_at TEXT NOT NULL,
+            PRIMARY KEY (tenant, report_id, similar_report_id),
+            CHECK (report_id < similar_report_id)
+        );
     """)
     return connection
 
@@ -156,6 +170,30 @@ def triage_metrics(tenant: str) -> dict:
     return dict(row)
 
 
+def get_urgency_review(tenant: str, report_id: str, source_updated_at: str) -> dict | None:
+    with closing(report_db()) as connection:
+        row = connection.execute(
+            """SELECT report_id, source_updated_at, urgency, reviewed_at FROM urgency_reviews
+               WHERE tenant = ? AND report_id = ? AND source_updated_at = ?""",
+            (tenant, report_id, source_updated_at),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def save_urgency_review(identity: Caller, report_id: str, source_updated_at: str, urgency: str) -> dict:
+    now = datetime.now(timezone.utc).isoformat()
+    with closing(report_db()) as connection, connection:
+        connection.execute(
+            """INSERT INTO urgency_reviews
+               (tenant, report_id, source_updated_at, urgency, reviewed_by, reviewed_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(tenant, report_id, source_updated_at) DO UPDATE SET
+                 urgency = excluded.urgency, reviewed_by = excluded.reviewed_by, reviewed_at = excluded.reviewed_at""",
+            (identity.tenant, report_id, source_updated_at, urgency, identity.user, now),
+        )
+    return {"report_id": report_id, "source_updated_at": source_updated_at, "urgency": urgency, "reviewed_at": now}
+
+
 def routing_map(tenant: str) -> dict[str, dict]:
     with closing(report_db()) as connection:
         rows = connection.execute(
@@ -188,7 +226,7 @@ def add_report_event(connection: sqlite3.Connection, report_id: str, identity: "
 
 
 def save_duplicate_review(tenant: str, report_id: str, similar_report_id: str,
-                          is_duplicate: bool, user: str) -> dict:
+                          is_duplicate: bool, user: str, *, versions: tuple[str, str] | None = None) -> dict:
     now = datetime.now(timezone.utc).isoformat()
     review_id = str(uuid4())
     sym_review_id = str(uuid4())
@@ -215,6 +253,25 @@ def save_duplicate_review(tenant: str, report_id: str, similar_report_id: str,
                      reviewed_at = excluded.reviewed_at""",
                 (sym_review_id, tenant, similar_report_id, report_id, int(is_duplicate), user, now),
             )
+            first, second = sorted((report_id, similar_report_id))
+            if versions is None:
+                connection.execute(
+                    "DELETE FROM duplicate_training_reviews WHERE tenant = ? AND report_id = ? AND similar_report_id = ?",
+                    (tenant, first, second),
+                )
+            else:
+                first_version, second_version = versions if report_id == first else versions[::-1]
+                connection.execute(
+                    """INSERT INTO duplicate_training_reviews
+                       (tenant, report_id, similar_report_id, source_updated_at, similar_updated_at,
+                        is_duplicate, reviewed_by, reviewed_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(tenant, report_id, similar_report_id) DO UPDATE SET
+                         source_updated_at = excluded.source_updated_at, similar_updated_at = excluded.similar_updated_at,
+                         is_duplicate = excluded.is_duplicate, reviewed_by = excluded.reviewed_by,
+                         reviewed_at = excluded.reviewed_at""",
+                    (tenant, first, second, first_version, second_version, int(is_duplicate), user, now),
+                )
     return {
         "id": review_id,
         "report_id": report_id,
