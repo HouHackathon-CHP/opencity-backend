@@ -204,7 +204,7 @@ def test_create_report_triggers_automatic_ai_triage(monkeypatch, tmp_path):
                     "signals": ["nguy", "hiểm", "gãy"],
                 }
             return {
-                "model_version": "phobert-base-v2-multitask-civic",
+                "model_version": "multilingual-e5-small-614241f-v1",
                 "ranked_labels": [
                     {"label": "infrastructure", "score": 0.98},
                     {"label": "transport", "score": 0.01},
