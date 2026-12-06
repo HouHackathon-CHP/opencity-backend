@@ -20,6 +20,8 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 - Merge pull request #26 from HouHackathon-CHP/feat/swagger-bearer-auth - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [1cfe63c](https://github.com/HouHackathon-CHP/opencity-backend/commit/1cfe63c80315e445b6bf9767f8f36e20df1aee9e)
 
 ### Tài liệu
+- **license**: add license headers to documentation files - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [4514106](https://github.com/HouHackathon-CHP/opencity-backend/commit/4514106b8c01aa6d888d596f8602fc9c09dbe7b8)
+- **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [a8484f0](https://github.com/HouHackathon-CHP/opencity-backend/commit/a8484f0d91c937ae49b0a653b5306e6d723511ce)
 - **legal**: add Apache-2.0 NOTICE file - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [0e9d63e](https://github.com/HouHackathon-CHP/opencity-backend/commit/0e9d63edb22a487ed4fd1ed8ea35ca2ebb6062c4)
 
 ### Đã sửa
