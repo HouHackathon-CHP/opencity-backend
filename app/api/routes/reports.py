@@ -30,7 +30,7 @@ from app.repositories.reports import (
     get_urgency_review, save_urgency_review,
 )
 from app.services import triage as triage_service
-from app.services import photo_check
+from app.services import photo_check, report_quality
 from app.services.reports import (
     matches_image_type, report_view, report_view_with_routing, get_report_record,
     find_instance, visible_report_views, report_dashboard,
@@ -114,6 +114,11 @@ async def create_report(
     }
     if latitude is not None:
         payload.update(latitude=latitude, longitude=longitude)
+    if await report_quality.needs_rewrite(payload["title"], payload["description"]):
+        raise HTTPException(
+            status_code=422,
+            detail="Nội dung chưa mô tả sự việc cần tiếp nhận. Hãy sửa tiêu đề và mô tả để nêu rõ sự việc.",
+        )
     record = await core_client.core_json(config.DATA_URL, "/records", identity, "POST", json_body={"kind": "field-report", "payload": payload})
     warnings = []
     if photo and photo_bytes is not None:
