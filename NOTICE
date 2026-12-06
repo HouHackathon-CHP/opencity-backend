@@ -1,0 +1,16 @@
+OpenCity Backend (opencity-backend-main)
+Copyright 2026 HouHackathon-CHP
+
+This product includes software developed at
+HouHackathon-CHP (https://github.com/HouHackathon-CHP).
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-Party Components & Data Attributions:
+- FastAPI — MIT
+- Uvicorn, HTTPX — BSD-3-Clause
+- python-multipart — Apache-2.0
+- OpenStreetMap / Overpass API data — Open Database License (ODbL)
+  (© OpenStreetMap contributors, https://www.openstreetmap.org/copyright)
+- World Air Quality Index (WAQI) public feed — Attribution required per WAQI terms
+
+See docs/license-audit.md for the direct dependency license review.
