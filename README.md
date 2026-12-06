@@ -38,7 +38,9 @@ docker compose up
 
 Open [OpenCity](http://localhost:3000) and use citizen self-registration. Compose builds and serves the web frontend, and starts Keycloak, gateway, data, workflow, OpenCity API and CPU AI. The first build needs network access for images, packages and the pinned E5 and PhoWhisper Tiny models. Pass `-d` to run in the background.
 
-The demo publishes only on loopback. `compose.demo.env` supplies public local defaults. An ignored `.env` in `opencity-backend` can override those values. Use private secrets and deployment-specific identity and proxy settings for a shared installation. To enable Qwen3.5-9B photo verification before running the same command on a compatible GPU host, see [photo check setup](docs/photo-check.md).
+The demo publishes only on loopback. `compose.demo.env` supplies public local defaults. An ignored `.env` in `opencity-backend` can override those values. Use private secrets and deployment-specific identity and proxy settings for a shared installation.
+
+For the complete AI stack on a Linux server, run `bash scripts/start.sh -d`. It selects the second visible NVIDIA GPU when at least two are present, the first when one is present, and CPU when no NVIDIA GPU is visible. The script then runs `docker compose up` with the selected configuration. [Hardware requirements and photo check setup](docs/photo-check.md).
 
 The backend is internal. The browser uses `http://localhost:8000/api/opencity/...` and the gateway injects identity headers. Private routes require a valid Keycloak access token. The [Android app](https://github.com/HouHackathon-CHP/opencity-mobile) has its own build instructions.
 

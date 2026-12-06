@@ -3,9 +3,10 @@ import time
 from contextlib import closing
 from uuid import uuid4
 
+from app.core.config import VLM_JOB_TIMEOUT
 from app.repositories.reports import report_db
 
-PENDING_SECONDS = 120
+PENDING_SECONDS = VLM_JOB_TIMEOUT + 30
 
 
 def _connection():

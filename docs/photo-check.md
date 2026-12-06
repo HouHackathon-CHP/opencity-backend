@@ -35,7 +35,13 @@ Tải hai tệp từ [Qwen chính chủ, revision 52d6c8ffea26cc873ac5ad116f8631
 
 Giữ model card, ghi công Qwen và [Apache-2.0 upstream](https://github.com/QwenLM/Qwen3-VL/blob/main/LICENSE) cùng bản sao các tệp mô hình. llama.cpp dùng [MIT](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE). Gói chạy NVIDIA trên máy chủ có giấy phép riêng. Bản mã nguồn dự thi lấy trọng số và runtime từ upstream. Ảnh suy luận được nạp từ kho hồ sơ nội bộ và gửi dưới dạng JPEG đã giảm kích thước, bỏ metadata.
 
-## Bật trên máy có GPU
+## Tự chọn GPU hoặc CPU
+
+Từ `opencity-backend` trên máy chủ Linux có Docker Compose 2.24.4 trở lên, chạy `bash scripts/start.sh -d` để khởi động toàn bộ OpenCity. Script dò thiết bị trước khi chạy Compose. Khi có từ hai GPU NVIDIA, script dùng GPU thứ hai, tương ứng GPU 1 trên máy demo. Khi chỉ có một GPU, nó dùng GPU đó. Nếu không thấy GPU NVIDIA, E5, PhoWhisper, VieNeu Nano và Qwen đều chạy trên CPU. Chạy `bash scripts/start.sh --detect-only` để xem lựa chọn trước khi khởi động.
+
+Chế độ CPU của toàn bộ stack tải cùng bản Qwen3.5-9B và cần đủ RAM cho trọng số cùng các dịch vụ khác. Backend cho phép thời gian suy luận ảnh dài hơn trong chế độ này. [llama.cpp CPU b13004](https://github.com/ggml-org/llama.cpp/releases/tag/b13004).
+
+## Chọn GPU thủ công với Docker Compose
 
 Trong thư mục `opencity-backend`, thêm các dòng sau vào tệp `.env` cục bộ. Chọn số thiết bị hoặc UUID phù hợp. Máy demo dùng GPU 1.
 

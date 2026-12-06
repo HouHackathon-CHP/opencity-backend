@@ -133,7 +133,7 @@ async def _structured(client: httpx.AsyncClient, schema_type: type[BaseModel], m
 
 async def _infer(title: str, description: str, image: bytes) -> PhotoVerdict:
     b64 = base64.b64encode(image).decode("ascii")
-    async with httpx.AsyncClient(timeout=35, trust_env=False) as client:
+    async with httpx.AsyncClient(timeout=config.VLM_REQUEST_TIMEOUT, trust_env=False) as client:
         observed = await _structured(client, PhotoObservation, [
             {"role": "user", "content": [
                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
@@ -162,7 +162,7 @@ async def _check(report_id: str, identity: Caller, source: tuple[str, str, str, 
             return await _infer(title, description, image)
 
     try:
-        verdict = await asyncio.wait_for(check_once(), timeout=90)
+        verdict = await asyncio.wait_for(check_once(), timeout=config.VLM_JOB_TIMEOUT)
         status, evidence = verdict.status, verdict.evidence
     except (TimeoutError, asyncio.TimeoutError, HTTPException, httpx.HTTPError, OSError,
             ValueError, KeyError, IndexError, TypeError, Image.DecompressionBombError) as exc:
