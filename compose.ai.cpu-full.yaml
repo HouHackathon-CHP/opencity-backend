@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+services:
+  opencity-ai:
+    build:
+      target: cpu-tts
+    environment:
+      OPENCITY_AI_DEVICE: cpu
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=15)"]
+      interval: 10s
+      timeout: 17s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+
+  opencity-backend:
+    environment:
+      VLM_URL: http://opencity-vlm:8080
+      VLM_REQUEST_TIMEOUT: "120"
+    depends_on:
+      opencity-ai:
+        condition: service_healthy
+      opencity-vlm:
+        condition: service_healthy
+
+  opencity-vlm:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:6b0fd6310fcc703a1a28159848a4c34f4342b739c0bbe3d6ad681ed9b561faca
+    profiles: !reset []
+    deploy: !reset {}
+    environment: !override
+      LLAMA_ARG_THREADS: "${OPENCITY_VLM_CPU_THREADS:-4}"
+
+  opencity-vlm-models:
+    profiles: !reset []

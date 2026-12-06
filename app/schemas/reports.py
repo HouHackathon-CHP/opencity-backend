@@ -32,3 +32,13 @@ class TransferInput(BaseModel):
 
 class NoteInput(BaseModel):
     note: str = Field(min_length=3, max_length=500)
+
+
+class UrgencyReviewInput(BaseModel):
+    urgency: Literal["high", "normal", "low"]
+    source_updated_at: str = Field(min_length=1, max_length=64)
+
+
+class UrgencyReview(UrgencyReviewInput):
+    report_id: str
+    reviewed_at: str

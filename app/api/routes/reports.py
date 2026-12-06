@@ -14,25 +14,31 @@
 
 from contextlib import closing
 from datetime import datetime, timezone
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Path, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
 from app.core import config, core_client
 from app.core.security import Caller, caller, can_dispatch, require_manager
 from app.services.notifications import add_notification
-from app.schemas.reports import DispatchInput, TransferInput, NoteInput
+from app.schemas.reports import DispatchInput, TransferInput, NoteInput, UrgencyReview, UrgencyReviewInput
 from app.repositories.reports import (
     report_db, routing_for, add_report_event, triage_suggestion_for,
-    save_triage_review, triage_metrics,
+    save_triage_review, triage_metrics, save_duplicate_review, get_duplicate_reviews,
+    get_urgency_review, save_urgency_review,
 )
 from app.services import triage as triage_service
+from app.services import photo_check
 from app.services.reports import (
     matches_image_type, report_view, report_view_with_routing, get_report_record,
     find_instance, visible_report_views, report_dashboard,
 )
 
 router = APIRouter()
+REPORT_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
+ReviewReportId = Annotated[str, Path(min_length=1, max_length=128, pattern=REPORT_ID_PATTERN)]
 
 
 @router.get("/reports")
@@ -53,8 +59,29 @@ def get_triage_metrics(identity: Caller = Depends(caller)) -> dict:
     return triage_metrics(identity.tenant)
 
 
+async def _run_auto_triage(report_id: str, tenant: str, created_by: str) -> None:
+    suggestion = await triage_service.auto_triage_new_report(report_id, tenant, created_by)
+    if suggestion:
+        urgency = suggestion.get("urgency", "normal")
+        unit = suggestion.get("suggested_unit", "intake")
+        similar = suggestion.get("similar") or []
+        top_duplicate = similar[0] if similar and similar[0].get("similarity", 0) >= 0.75 else None
+
+        detail_msg = f"Hồ sơ #{report_id[:8]} [AI: {unit} | Mức: {urgency}]"
+        if top_duplicate:
+            detail_msg += f" - CẢNH BÁO TRÙNG #{top_duplicate['id'][:8]} ({int(top_duplicate['similarity'] * 100)}%)"
+
+        with closing(report_db()) as connection:
+            with connection:
+                add_notification(
+                    connection, tenant, report_id, "dispatcher", "reports",
+                    "triage_ready", "AI đã tự động phân luồng phản ánh", detail_msg,
+                )
+
+
 @router.post("/reports", status_code=201)
 async def create_report(
+    background_tasks: BackgroundTasks,
     title: str = Form(min_length=5, max_length=120),
     description: str = Form(min_length=15, max_length=2000),
     category: str = Form(),
@@ -117,7 +144,30 @@ async def create_report(
             add_notification(connection, identity.tenant, record["id"], "dispatcher", "reports",
                              "new_report", "Phản ánh mới cần phân công",
                              f"Hồ sơ #{record['id'][:8]} đang chờ chọn đơn vị xử lý.")
-    return {**report_view(record, instance), "warnings": warnings}
+    if config.AUTO_TRIAGE:
+        background_tasks.add_task(_run_auto_triage, record["id"], identity.tenant, identity.user)
+    result = {**report_view(record, instance), "warnings": warnings}
+    if config.VLM_URL and record["payload"].get("attachment_ids"):
+        result["photo_check_enabled"] = True
+        result["photo_check"] = photo_check.schedule(record, identity, background_tasks)
+    return result
+
+
+@router.post("/reports/voice-transcribe")
+async def transcribe_report_voice(
+    audio: UploadFile = File(..., description="PCM WAV recording of spoken civic report"),
+    identity: Caller = Depends(caller),
+) -> dict:
+    audio_bytes = await audio.read(25 * 1024 * 1024 + 1)
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Tệp âm thanh trống.")
+    if len(audio_bytes) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Dung lượng tệp âm thanh vượt quá 25 MiB.")
+
+    files = {"audio": (audio.filename or "recording.wav", audio_bytes, audio.content_type or "audio/wav")}
+    return await core_client.core_json(
+        config.AI_URL, "/transcribe", identity, "POST", files=files
+    )
 
 
 @router.get("/reports/{report_id}")
@@ -126,7 +176,24 @@ async def get_report(report_id: str, identity: Caller = Depends(caller)) -> dict
     instance = await find_instance(report_id, identity)
     if instance:
         instance = await core_client.core_json(config.WORKFLOW_URL, f"/instances/{instance['id']}", identity)
-    return report_view_with_routing(record, instance, routing_for(report_id, identity.tenant))
+    result = report_view_with_routing(record, instance, routing_for(report_id, identity.tenant))
+    if config.VLM_URL and result["attachment_ids"]:
+        result["photo_check_enabled"] = True
+        result["photo_check"] = photo_check.current(record, identity)
+    return result
+
+
+@router.post("/reports/{report_id}/photo-check", status_code=202)
+async def check_report_photo(
+    report_id: str, background_tasks: BackgroundTasks, identity: Caller = Depends(caller),
+) -> dict:
+    record = await get_report_record(report_id, identity)
+    if not config.VLM_URL:
+        raise HTTPException(status_code=503, detail="Kiểm tra ảnh hiện chưa được bật.")
+    result = photo_check.schedule(record, identity, background_tasks)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Phản ánh chưa có ảnh.")
+    return result
 
 
 @router.get("/reports/{report_id}/triage-suggestion")
@@ -141,6 +208,72 @@ async def generate_triage_suggestion(report_id: str, identity: Caller = Depends(
     if not can_dispatch(identity):
         raise HTTPException(status_code=403, detail="reports_dispatcher role required")
     return await triage_service.generate_suggestion(report_id, identity)
+
+
+@router.get("/reports/{report_id}/urgency-review", response_model=UrgencyReview | None)
+async def read_urgency_review(report_id: ReviewReportId, identity: Caller = Depends(caller)) -> dict | None:
+    if not can_dispatch(identity):
+        raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    record = await get_report_record(report_id, identity)
+    return get_urgency_review(identity.tenant, report_id, record["updated_at"])
+
+
+@router.post("/reports/{report_id}/urgency-review", response_model=UrgencyReview)
+async def record_urgency_review(
+    report_id: ReviewReportId, body: UrgencyReviewInput, identity: Caller = Depends(caller),
+) -> dict:
+    if not can_dispatch(identity):
+        raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    record = await get_report_record(report_id, identity)
+    if body.source_updated_at != record["updated_at"]:
+        raise HTTPException(status_code=409, detail="Nội dung phản ánh đã thay đổi. Hãy mở lại hồ sơ trước khi xác nhận.")
+    return save_urgency_review(identity, report_id, record["updated_at"], body.urgency)
+
+
+class DuplicateReviewInput(BaseModel):
+    similar_report_id: str = Field(min_length=1, max_length=128, pattern=REPORT_ID_PATTERN)
+    is_duplicate: bool
+    merge: bool = False
+    source_updated_at: str | None = Field(default=None, min_length=1, max_length=64)
+    similar_updated_at: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+@router.get("/reports/{report_id}/duplicate-reviews")
+async def list_duplicate_reviews(report_id: ReviewReportId, identity: Caller = Depends(caller)) -> list[dict]:
+    if not can_dispatch(identity):
+        raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    await get_report_record(report_id, identity)
+    return get_duplicate_reviews(identity.tenant, report_id)
+
+
+@router.post("/reports/{report_id}/duplicate-reviews")
+async def record_duplicate_review(
+    report_id: ReviewReportId, body: DuplicateReviewInput, identity: Caller = Depends(caller)
+) -> dict:
+    if not can_dispatch(identity):
+        raise HTTPException(status_code=403, detail="reports_dispatcher role required")
+    if report_id == body.similar_report_id:
+        raise HTTPException(status_code=422, detail="Hãy chọn hai hồ sơ khác nhau.")
+    record = await get_report_record(report_id, identity)
+    similar = await get_report_record(body.similar_report_id, identity)
+    versions = None
+    if body.source_updated_at is not None or body.similar_updated_at is not None:
+        if body.source_updated_at is None or body.similar_updated_at is None:
+            raise HTTPException(status_code=422, detail="Cần phiên bản của cả hai hồ sơ.")
+        versions = (record["updated_at"], similar["updated_at"])
+        if (body.source_updated_at, body.similar_updated_at) != versions:
+            raise HTTPException(status_code=409, detail="Nội dung phản ánh đã thay đổi. Hãy mở lại hồ sơ trước khi xác nhận.")
+    result = save_duplicate_review(
+        identity.tenant, report_id, body.similar_report_id, body.is_duplicate, identity.user, versions=versions,
+    )
+    if body.is_duplicate and body.merge:
+        with closing(report_db()) as connection:
+            with connection:
+                add_report_event(
+                    connection, report_id, identity, "duplicate_merged",
+                    note=f"Đã gộp xử lý cùng phản ánh #{body.similar_report_id[:8].upper()}"
+                )
+    return result
 
 
 @router.post("/reports/{report_id}/retry-workflow")

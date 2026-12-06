@@ -24,6 +24,7 @@ REVIEWED = {
     "uvicorn": ("0.54.0", "BSD-3-Clause"),
     "httpx": ("0.28.1", "BSD-3-Clause"),
     "python-multipart": ("0.0.32", "Apache-2.0"),
+    "Pillow": ("12.2.0", "MIT-CMU"),
 }
 PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s#]+)$")
 
@@ -44,7 +45,7 @@ def main():
         observed = package.metadata.get("License-Expression") or package.metadata.get("License")
         if package.version != version or found[name] != version or observed != license_id:
             raise SystemExit(f"Review {name}: expected {version} / {license_id}; got {package.version} / {observed}")
-    print("PASS: four direct Python dependencies match reviewed OSI-approved licenses")
+    print(f"PASS: {len(REVIEWED)} direct Python dependencies match reviewed OSI-approved licenses")
 
 
 if __name__ == "__main__":

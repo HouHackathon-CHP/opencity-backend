@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+services:
+  opencity-ai:
+    build:
+      dockerfile: Dockerfile.gpu
+    environment:
+      OPENCITY_AI_DEVICE: cuda
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${OPENCITY_AI_GPU_DEVICE:-${OPENCITY_VLM_DEVICE:-0}}"]
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 5s
+      timeout: 7s
+      retries: 24
+      start_period: 30s
+    restart: unless-stopped
+
+  opencity-backend:
+    environment:
+      VLM_URL: http://opencity-vlm:8080
+    depends_on:
+      opencity-ai:
+        condition: service_healthy
+      opencity-vlm:
+        condition: service_healthy
+
+  opencity-vlm:
+    profiles: !reset []
+
+  opencity-vlm-models:
+    profiles: !reset []

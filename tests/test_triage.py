@@ -16,6 +16,7 @@
 
 import os
 import asyncio
+import sqlite3
 from datetime import datetime, timedelta, timezone
 
 os.environ["INTERNAL_GATEWAY_SECRET"] = "test-secret"
@@ -33,6 +34,76 @@ DISPATCHER = {"X-Internal-Secret": "test-secret", "X-DXOS-User": "dispatcher-1",
               "X-DXOS-Tenant": "tenant-1", "X-DXOS-Roles": "reports_dispatcher"}
 CITIZEN = {**DISPATCHER, "X-DXOS-User": "citizen-1", "X-DXOS-Roles": "citizen"}
 OUTSIDER = {**DISPATCHER, "X-DXOS-Tenant": "tenant-2"}
+
+
+def test_human_urgency_label_is_tenant_scoped_and_matches_report_version(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "REPORT_DB_PATH", str(tmp_path / "routing.sqlite3"))
+    record = {"id": "review-1", "kind": "field-report", "created_by": "citizen-1",
+              "updated_at": "2026-11-01T10:00:00+00:00"}
+
+    async def fake_core(base, path, identity):
+        assert base == config.DATA_URL and path == "/records/review-1"
+        if identity.tenant != "tenant-1":
+            raise HTTPException(status_code=404)
+        return record
+
+    monkeypatch.setattr(core_client, "core_json", fake_core)
+    url = "/reports/review-1/urgency-review"
+    body = {"urgency": "high", "source_updated_at": record["updated_at"]}
+    assert client.post(url, headers=CITIZEN, json=body).status_code == 403
+    assert client.post(url, headers=OUTSIDER, json=body).status_code == 404
+    assert client.post(url, headers=DISPATCHER, json={**body, "urgency": "urgent"}).status_code == 422
+    assert client.get(url, headers=DISPATCHER).json() is None
+    first = client.post(url, headers=DISPATCHER, json=body)
+    assert first.status_code == 200
+    assert first.json()["urgency"] == "high"
+    assert first.json()["source_updated_at"] == body["source_updated_at"]
+    updated = client.post(url, headers=DISPATCHER, json={**body, "urgency": "normal"})
+    assert updated.status_code == 200
+    assert client.get(url, headers=DISPATCHER).json() == updated.json()
+    record["updated_at"] = "2026-11-02T10:00:00+00:00"
+    assert client.post(url, headers=DISPATCHER, json=body).status_code == 409
+    assert client.get(url, headers=DISPATCHER).json() is None
+
+
+def test_duplicate_training_label_requires_two_distinct_current_reports(monkeypatch, tmp_path):
+    database = tmp_path / "routing.sqlite3"
+    monkeypatch.setattr(config, "REPORT_DB_PATH", str(database))
+    reports = {
+        rid: {"id": rid, "kind": "field-report", "created_by": "citizen-1", "updated_at": version}
+        for rid, version in {"a": "2026-11-01T10:00:00+00:00", "b": "2026-11-02T10:00:00+00:00"}.items()
+    }
+
+    async def fake_core(base, path, identity):
+        assert base == config.DATA_URL
+        rid = path.rsplit("/", 1)[-1]
+        if rid not in reports or identity.tenant != "tenant-1":
+            raise HTTPException(status_code=404)
+        return reports[rid]
+
+    monkeypatch.setattr(core_client, "core_json", fake_core)
+    url = "/reports/a/duplicate-reviews"
+    body = {"similar_report_id": "b", "is_duplicate": True, "source_updated_at": reports["a"]["updated_at"],
+            "similar_updated_at": reports["b"]["updated_at"]}
+    assert client.get(url, headers=OUTSIDER).status_code == 404
+    assert client.get("/reports/x/duplicate-reviews", headers=DISPATCHER).status_code == 404
+    assert client.post(url, headers=OUTSIDER, json=body).status_code == 404
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_report_id": "x"}).status_code == 404
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_report_id": "a"}).status_code == 422
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_updated_at": None}).status_code == 422
+    assert client.post(url, headers=DISPATCHER, json={**body, "similar_updated_at": body["source_updated_at"]}).status_code == 409
+    assert client.post(url, headers=DISPATCHER, json=body).status_code == 200
+    reverse = {"similar_report_id": "a", "is_duplicate": False, "source_updated_at": body["similar_updated_at"],
+               "similar_updated_at": body["source_updated_at"]}
+    assert client.post("/reports/b/duplicate-reviews", headers=DISPATCHER, json=reverse).status_code == 200
+    with sqlite3.connect(database) as db:
+        rows = db.execute("""SELECT report_id, similar_report_id, source_updated_at, similar_updated_at, is_duplicate
+                             FROM duplicate_training_reviews""").fetchall()
+    assert rows == [("a", "b", body["source_updated_at"], body["similar_updated_at"], 0)]
+    response = client.post(url, headers=DISPATCHER, json={"similar_report_id": "b", "is_duplicate": True})
+    assert response.status_code == 200
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT COUNT(*) FROM duplicate_training_reviews").fetchone() == (0,)
 
 
 def test_suggestion_is_scoped_and_dispatch_review_is_audited(monkeypatch, tmp_path):
@@ -142,3 +213,166 @@ def test_unknown_text_routes_to_manual_intake(monkeypatch):
         "report-unknown", Caller("dispatcher-1", "tenant-1", frozenset({"reports_dispatcher"}))))
     assert result["suggested_unit"] == "intake"
     assert result["urgency"] == "normal"
+
+
+def test_create_report_triggers_automatic_ai_triage(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "REPORT_DB_PATH", str(tmp_path / "routing.sqlite3"))
+    monkeypatch.setattr(config, "AUTO_TRIAGE", True)
+
+    created_record = {
+        "id": "report-auto-1",
+        "kind": "field-report",
+        "created_by": "citizen-1",
+        "created_at": "2026-11-01T10:00:00+00:00",
+        "updated_at": "2026-11-01T10:00:00+00:00",
+        "payload": {
+            "title": "Cột điện gãy đổ khẩn cấp",
+            "description": "Cột điện hạ thế bị gãy chắn ngang đường rất nguy hiểm chết người",
+            "category": "Chiếu sáng",
+            "address": "123 Đường Láng, Đống Đa, Hà Nội",
+            "latitude": 21.0123,
+            "longitude": 105.8123,
+        },
+    }
+    existing_duplicate = {
+        "id": "report-dup-99",
+        "kind": "field-report",
+        "created_by": "citizen-2",
+        "created_at": "2026-11-01T09:40:00+00:00",
+        "updated_at": "2026-11-01T09:40:00+00:00",
+        "payload": {
+            "title": "Gãy cột điện nguy hiểm",
+            "description": "Cột điện bị đổ chắn lối đi",
+            "category": "Chiếu sáng",
+            "address": "125 Đường Láng",
+            "latitude": 21.0125,
+            "longitude": 105.8125,
+        },
+    }
+    instance = {
+        "id": "wf-auto-1",
+        "definition_key": "report-handling",
+        "reference_id": "report-auto-1",
+        "state": "submitted",
+    }
+    dup_instance = {
+        "id": "wf-dup-99",
+        "definition_key": "report-handling",
+        "reference_id": "report-dup-99",
+        "state": "submitted",
+    }
+
+    insight_called = []
+
+    async def fake_core(base, path, identity, method="GET", **kwargs):
+        if base == config.DATA_URL and path == "/records":
+            if method == "POST":
+                return created_record
+            return [created_record, existing_duplicate]
+        if base == config.DATA_URL and path.startswith("/records/"):
+            return created_record
+        if base == config.WORKFLOW_URL and path == "/instances":
+            if method == "POST":
+                return instance
+            return [instance, dup_instance]
+        if base == config.AI_URL and path == "/analyze":
+            payload = kwargs["json_body"]
+            insight_called.append(payload)
+            if payload["labels"] == ["high", "normal", "low"]:
+                return {
+                    "ranked_labels": [
+                        {"label": "high", "score": 0.94},
+                        {"label": "normal", "score": 0.05},
+                        {"label": "low", "score": 0.01},
+                    ],
+                    "signals": ["nguy", "hiểm", "gãy"],
+                }
+            return {
+                "model_version": "multilingual-e5-small-614241f-v1",
+                "ranked_labels": [
+                    {"label": "infrastructure", "score": 0.98},
+                    {"label": "transport", "score": 0.01},
+                ],
+                "signals": ["cột", "điện"],
+                "similar": [
+                    {"id": "report-dup-99", "similarity": 0.92},
+                ],
+            }
+        raise AssertionError(f"Unexpected core call: {base} {path}")
+
+    monkeypatch.setattr(core_client, "core_json", fake_core)
+
+    res = client.post("/reports", headers=CITIZEN, data={
+        "title": "Cột điện gãy đổ khẩn cấp",
+        "description": "Cột điện hạ thế bị gãy chắn ngang đường rất nguy hiểm chết người",
+        "category": "Chiếu sáng",
+        "address": "123 Đường Láng, Đống Đa, Hà Nội",
+        "latitude": 21.0123,
+        "longitude": 105.8123,
+    })
+    assert res.status_code == 201
+
+    assert len(insight_called) == 2
+    assert insight_called[0]["latitude"] == 21.0123
+    assert insight_called[0]["longitude"] == 105.8123
+    assert any(c["id"] == "report-dup-99" for c in insight_called[0]["candidates"])
+
+    sug = client.get("/reports/report-auto-1/triage-suggestion", headers=DISPATCHER)
+    assert sug.status_code == 200
+    data = sug.json()
+    assert data["suggested_unit"] == "infrastructure"
+    assert data["urgency"] == "high"
+    assert data["similar"][0]["id"] == "report-dup-99"
+    assert data["similar"][0]["similarity"] == 0.92
+
+    notifications = client.get("/notifications", headers=DISPATCHER).json()
+    triage_notifs = [n for n in notifications if n["kind"] == "triage_ready"]
+    assert len(triage_notifs) == 1
+    assert "CẢNH BÁO TRÙNG #report-d (92%)" in triage_notifs[0]["body"]
+
+    # Verify duplicate review API
+    assert client.get("/reports/report-auto-1/duplicate-reviews", headers=CITIZEN).status_code == 403
+    reviews = client.get("/reports/report-auto-1/duplicate-reviews", headers=DISPATCHER)
+    assert reviews.status_code == 200
+    assert reviews.json() == []
+
+    post_rev = client.post(
+        "/reports/report-auto-1/duplicate-reviews",
+        headers=DISPATCHER,
+        json={"similar_report_id": "report-dup-99", "is_duplicate": True},
+    )
+    assert post_rev.status_code == 200
+    assert post_rev.json()["is_duplicate"] is True
+    assert post_rev.json()["similar_report_id"] == "report-dup-99"
+
+    reviews_after = client.get("/reports/report-auto-1/duplicate-reviews", headers=DISPATCHER).json()
+    assert len(reviews_after) == 1
+    assert reviews_after[0]["is_duplicate"] is True
+
+
+def test_voice_transcribe_endpoint(monkeypatch):
+    async def fake_voice(base, path, identity, method="GET", **kwargs):
+        assert base == config.AI_URL
+        assert path == "/transcribe"
+        assert method == "POST"
+        assert "files" in kwargs
+        return {
+            "text": "Đèn tín hiệu ngã tư bị hỏng",
+            "suggested_title": "Đèn tín hiệu ngã tư bị hỏng",
+            "suggested_category": "Giao thông",
+            "suggested_unit": "transport",
+            "urgency": "high",
+            "duration_seconds": 2.5,
+            "model_version": "phowhisper-tiny-cc51d32",
+        }
+
+    path = "/api/opencity/reports/voice-transcribe"
+    assert client.post(path).status_code == 403
+
+    monkeypatch.setattr(core_client, "core_json", fake_voice)
+    resp = client.post(path, headers=CITIZEN, files={"audio": ("test.wav", b"RIFF0000WAVE", "audio/wav")})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["text"] == "Đèn tín hiệu ngã tư bị hỏng"
+    assert data["suggested_category"] == "Giao thông"
+    assert data["urgency"] == "high"
