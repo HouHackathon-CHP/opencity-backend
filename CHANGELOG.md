@@ -9,6 +9,12 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 
 ### CI/CD
 - **changelog**: only commit the changelog from branch runs - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [5e7b3df](https://github.com/HouHackathon-CHP/opencity-backend/commit/5e7b3df0de6e2dce887907b50c3e4701675cc7d5)
+
+### Tài liệu
+- **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [11b02c2](https://github.com/HouHackathon-CHP/opencity-backend/commit/11b02c264efdb47b8f25a53cd51660d88e3a051e)
+
+### Đã sửa
+- **gateway**: restore public GET routes for wards, parking, tourism, bus walk-route and API docs - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [5031f8b](https://github.com/HouHackathon-CHP/opencity-backend/commit/5031f8b0a105b8d0ee80dcb7cb17c9b4ee623306)
 ## [1.2.0] - 2026-12-06
 
 ### Tài liệu
