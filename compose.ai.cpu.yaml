@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+services:
+  opencity-ai:
+    environment:
+      OPENCITY_AI_DEVICE: cpu

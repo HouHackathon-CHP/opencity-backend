@@ -7,4 +7,5 @@ include:
       - compose.stack.yaml
       - compose.vlm.yaml
       - compose.app.yaml
+      - compose.ai.${OPENCITY_AI_MODE:-cpu}.yaml
     env_file: compose.demo.env

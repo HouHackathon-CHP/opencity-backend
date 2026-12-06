@@ -40,12 +40,13 @@ Giữ model card, ghi công Qwen và [Apache-2.0 upstream](https://github.com/Qw
 Trong thư mục `opencity-backend`, thêm các dòng sau vào tệp `.env` cục bộ. Chọn số thiết bị hoặc UUID phù hợp. Máy demo dùng GPU 1.
 
 ```dotenv
-COMPOSE_PROFILES=vlm
-OPENCITY_VLM_URL=http://opencity-vlm:8080
+OPENCITY_AI_MODE=cuda
 OPENCITY_VLM_DEVICE=1
 ```
 
-Chạy `docker compose up` như với bản demo CPU. Docker cần NVIDIA Container Toolkit và GPU đủ bộ nhớ cho model. Lần đầu, dịch vụ chuẩn bị tải khoảng 10,45 GB trọng số Apache-2.0 vào volume, kiểm tra SHA-256 và chỉ khởi động VLM sau khi cả hai tệp hợp lệ. Có thể dùng lại trọng số đã tải bằng cách đặt `OPENCITY_VLM_MODELS` thành đường dẫn tuyệt đối tới thư mục chứa hai tệp.
+Chạy `docker compose up` để khởi động E5, PhoWhisper, VieNeu-TTS Nano và Qwen cùng dự án. Cấu hình này cần Docker Compose 2.24.4+, NVIDIA Container Toolkit, driver dòng R580 trở lên và GPU đủ bộ nhớ. OpenCity đợi các worker AI sẵn sàng rồi mới khởi động backend. Lần đầu, dịch vụ chuẩn bị tải khoảng 10,45 GB trọng số Qwen vào volume và kiểm tra SHA-256. Có thể dùng lại trọng số bằng cách đặt `OPENCITY_VLM_MODELS` thành đường dẫn tuyệt đối tới thư mục chứa hai tệp.
+
+E5 và VieNeu dùng ONNX Runtime CUDA. PhoWhisper dùng PyTorch CUDA. Các bước xử lý WAV, chữ, âm vị và quy tắc xếp hạng chạy trên CPU. Nếu cần chọn thiết bị AI khác với VLM, có thể đặt `OPENCITY_AI_GPU_DEVICE` thành số thiết bị hoặc UUID.
 
 Worker dùng mạng Compose nội bộ. Cấu hình dùng image llama.cpp đã ghim digest. Có thể chọn image runtime khác với `OPENCITY_VLM_IMAGE`.
 
@@ -64,5 +65,6 @@ Chi tiết hồ sơ trả `photo_check_enabled` và `photo_check` khi tính năn
 
 - Runtime `ghcr.io/ggml-org/llama.cpp@sha256:17fc3f82732424c3c12f015838fdfa1ddf3b61340e11c15872a8685364362df8`, từ [mã nguồn llama.cpp a105b19](https://github.com/ggml-org/llama.cpp/tree/a105b192467c08611c1a00aec4f322bb947275ee).
 - Qwen3.5-9B với prompt đối chiếu tiếng Việt đạt 21/24, Macro-F1 0,875 và p95 1,402 giây. Worker dành 9.416 MiB khi sẵn sàng trên RTX 5060 Ti. Bộ thử gồm tám ảnh công khai và mô tả tiếng Việt do người kiểm thử viết.
+- Khi chạy cùng E5, PhoWhisper và VieNeu Nano trên GPU 1, lượt kiểm tra API OpenCity ghi nhận đỉnh 10.948 MiB VRAM toàn GPU. Cả phân tích văn bản, nhận dạng giọng nói, tạo WAV và gửi ảnh đều trả kết quả. Phép đo dùng một lượt suy luận cho từng tác vụ.
 - [Danh sách 24 cặp và nhãn](photo-check-evaluation/manifest.json) do nhóm soạn theo Apache-2.0. [Danh mục ảnh](photo-check-evaluation/sources.json) ghi tên tác giả, link tệp gốc và giấy phép của từng ảnh Wikimedia Commons. Tải ảnh theo tên tệp trong danh mục, đặt cạnh manifest, rồi chạy `python scripts/benchmark_photo_check.py docs/photo-check-evaluation/manifest.json --model qwen3.5-9b` trong môi trường backend có `VLM_URL` nội bộ. Các ảnh vẫn mang giấy phép CC BY hoặc CC BY-SA như nguồn ghi.
 - Smoke test chạy cả ba trạng thái với ảnh [mặt đường hỏng, Frankie Fouganthin, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Pothole_in_an_asphalt_pavement.jpg) và [đèn đường, SAF1999, CC BY 4.0](https://commons.wikimedia.org/wiki/File:Street_Lamp.jpg). Ảnh mẫu được dùng trong kiểm thử trên máy chủ và không nằm trong repo.
