@@ -7,6 +7,11 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Chưa phát hành
 
+### Tích hợp core
+
+- Quét ảnh tại core trước khi tạo phản ánh, từ chối khi scanner lỗi hoặc phát hiện mã độc.
+- Truyền hạn phân công sang BPMN; phân công lại cập nhật timer, phản hồi thêm engine và cờ leo thang SLA.
+
 ### CI/CD
 - **changelog**: only commit the changelog from branch runs - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [5e7b3df](https://github.com/HouHackathon-CHP/opencity-backend/commit/5e7b3df0de6e2dce887907b50c3e4701675cc7d5)
 
