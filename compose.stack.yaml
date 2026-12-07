@@ -6,7 +6,7 @@ services:
     environment:
       EXTRA_UPSTREAMS: '{"opencity":"http://opencity-backend:8000"}'
       PUBLIC_GET_ROUTES: >-
-        {"opencity":{"tenant":"demo","paths":["docs","redoc","openapi.json","bulletins","bulletins/{id}","hotlines","air-quality/summary","air-quality/stations","air-quality/stations/{id}","bus/routes","bus/routes/{id}","bus/stops","bus/stops/{id}","bus/find","bus/walk-route","bus/audit","tourism","tourism/destinations","tourism/categories","tourism/districts","facilities","parking","parking/footprints","parking/{id}","wards","wards/{id}"]}}
+        {"opencity":{"tenant":"demo","paths":["docs","redoc","openapi.json","bulletins","bulletins/{id}","hotlines","air-quality/summary","air-quality/stations","air-quality/stations/{id}","bus/routes","bus/routes/{id}","bus/stops","bus/stops/{id}","bus/find","bus/walk-route","bus/audit","traffic-simulation/summary","traffic-simulation/segments","traffic-simulation/frame","tourism","tourism/destinations","tourism/categories","tourism/districts","facilities","parking","parking/footprints","parking/{id}","wards","wards/{id}"]}}
     depends_on:
       - opencity-backend
 
@@ -35,6 +35,7 @@ services:
       SOCIAL_FEEDBACK_DB_PATH: /service/data/social-feedback.sqlite3
       DIGITAL_WARD_DB_PATH: /service/data/digital-ward.sqlite3
       BUS_SEARCH_DB_PATH: /service/data/bus-search.sqlite3
+      TRAFFIC_SIMULATION_DB_PATH: /service/data/traffic-simulation.sqlite3
       TOURISM_SEED_PATH: /service/seed/tourism_osm.geojson
       FACILITIES_SEED_PATH: /service/seed/facilities_osm.geojson
       PARKING_SEED_PATH: /service/seed/parking_osm.geojson
@@ -47,6 +48,7 @@ services:
       - opencity-ai
     volumes:
       - opencity-bulletins:/service/data
+      - ${TRAFFIC_SIMULATION_SOURCE_DIR:-../datasets/greenmap-traffic-sumo}:/traffic-simulation-source:ro
 
 volumes:
   opencity-bulletins:

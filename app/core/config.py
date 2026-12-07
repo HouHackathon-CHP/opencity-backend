@@ -46,6 +46,9 @@ ADMIN_FEEDBACK_DB_PATH = os.getenv("ADMIN_FEEDBACK_DB_PATH", "data/administrativ
 AIR_QUALITY_DB_PATH = os.getenv("AIR_QUALITY_DB_PATH", "data/air-quality.sqlite3")
 WAQI_API_TOKEN = os.getenv("WAQI_API_TOKEN", "")
 BUS_SEARCH_DB_PATH = os.getenv("BUS_SEARCH_DB_PATH", "data/bus-search.sqlite3")
+TRAFFIC_SIMULATION_DB_PATH = os.getenv(
+    "TRAFFIC_SIMULATION_DB_PATH", "data/traffic-simulation.sqlite3"
+)
 OSM_OVERPASS_URL = os.getenv("OSM_OVERPASS_URL", "https://overpass-api.de/api/interpreter")
 BUSINESS_FEEDBACK_DB_PATH = os.getenv("BUSINESS_FEEDBACK_DB_PATH", "data/business-feedback.sqlite3")
 HOTLINES_DB_PATH = os.getenv("HOTLINES_DB_PATH", "data/hotlines.sqlite3")

@@ -97,6 +97,11 @@ async def create_report(
             raise HTTPException(status_code=413, detail="Maximum image size is 10 MiB")
         if not matches_image_type(photo_bytes, photo.content_type):
             raise HTTPException(status_code=422, detail="Image content does not match its declared type")
+        # Reject malware/scanner outages before creating any citizen report.
+        await core_client.core_json(
+            config.DATA_URL, "/objects/scan", identity, "POST",
+            files={"file": (photo.filename or "photo", photo_bytes, photo.content_type)},
+        )
     payload = {
         "title": title.strip(), "description": description.strip(),
         "category": category, "address": address.strip(),
@@ -333,7 +338,13 @@ async def dispatch_report(report_id: str, body: DispatchInput, identity: Caller 
     if instance["state"] == "submitted":
         instance = await core_client.core_json(config.WORKFLOW_URL, f"/instances/{instance['id']}/actions/triage", identity, "POST")
     if instance["state"] == "triaged":
-        instance = await core_client.core_json(config.WORKFLOW_URL, f"/instances/{instance['id']}/actions/assign", identity, "POST")
+        options = {"json_body": {"due_at": body.due_at.isoformat()}} if instance.get("engine") == "flowable" else {}
+        instance = await core_client.core_json(config.WORKFLOW_URL, f"/instances/{instance['id']}/actions/assign", identity, "POST", **options)
+    elif instance["state"] == "assigned" and instance.get("engine") == "flowable":
+        instance = await core_client.core_json(
+            config.WORKFLOW_URL, f"/instances/{instance['id']}/actions/reschedule", identity, "POST",
+            json_body={"due_at": body.due_at.isoformat()},
+        )
     now = datetime.now(timezone.utc).isoformat()
     with closing(report_db()) as connection:
         with connection:

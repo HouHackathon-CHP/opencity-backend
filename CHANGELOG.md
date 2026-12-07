@@ -7,6 +7,11 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Chưa phát hành
 
+### Tích hợp core
+
+- Quét ảnh tại core trước khi tạo phản ánh, từ chối khi scanner lỗi hoặc phát hiện mã độc.
+- Truyền hạn phân công sang BPMN; phân công lại cập nhật timer, phản hồi thêm engine và cờ leo thang SLA.
+
 ### Bảo trì
 - **compliance**: REUSE/SPDX headers and community templates - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [9526c1b](https://github.com/HouHackathon-CHP/opencity-backend/commit/9526c1b84ffebbeee04211a2b9f991a7186dbf6e)
 

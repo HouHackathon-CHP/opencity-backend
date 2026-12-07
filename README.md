@@ -49,9 +49,21 @@ The backend is internal. The browser uses `http://localhost:8000/api/opencity/..
 
 To provision optional staff demo accounts and fixtures, create `dxos-core/.env` from its example and set local secrets. Use the same `KEYCLOAK_ADMIN_PASSWORD` in both projects' local `.env` files, then run `python ../dxos-core/scripts/smoke.py` and `python scripts/smoke_app.py`. For a varied report map and SLA dashboard, run `python scripts/seed_dashboard_demo.py`. All three scripts can be rerun.
 
-The local Compose stack also permits anonymous GET requests for published bulletins, active hotlines, visible air-quality stations, and bus lookup through the gateway. These requests use the configured public tenant `demo`; logged-in users retain their own tenant scope. POST/PUT/PATCH/DELETE, private routes, hidden air-quality stations, and the generic core APIs still require a token. Change the public tenant and review the route allowlist in `compose.stack.yaml` before deploying another tenant.
+The local Compose stack also permits anonymous GET requests for published bulletins, active hotlines, visible air-quality stations, bus lookup, and the SUMO traffic replay through the gateway. These requests use the configured public tenant `demo`; logged-in users retain their own tenant scope. POST/PUT/PATCH/DELETE, private routes, hidden air-quality stations, and the generic core APIs still require a token. Change the public tenant and review the route allowlist in `compose.stack.yaml` before deploying another tenant.
 
 To load live air-quality readings from WAQI, set `WAQI_API_TOKEN` in the ignored `opencity-backend/.env` and run `docker compose up -d` again. The public tenant automatically refreshes WAQI map points within the Hanoi bounds on first access and every 15 minutes. Points without a current AQI remain visible with an empty reading. Operators can run `/air-quality/sync` to force a refresh. A token previously saved through the operator UI takes precedence over the environment value.
+
+## SUMO traffic replay
+
+The traffic screen replays the team's own SUMO simulation output. It is explicitly labeled as simulated data and is not a live traffic feed. The source JSON files stay outside Git because they are about 180 MB; the compose stack mounts `../datasets/greenmap-traffic-sumo` read-only and stores the imported index in the existing persistent backend data volume.
+
+After starting the stack, import the two `simulation_data_part*.json` files once:
+
+```powershell
+docker compose exec opencity-backend python -m scripts.import_traffic_simulation --source-dir /traffic-simulation-source
+```
+
+If the source folder is somewhere else, set `TRAFFIC_SIMULATION_SOURCE_DIR` in `opencity-backend/.env` to its absolute path, then recreate the backend container before importing. The read-only endpoints are `GET /api/opencity/traffic-simulation/summary`, `GET /api/opencity/traffic-simulation/segments`, and `GET /api/opencity/traffic-simulation/frame?time_sec=0`. `segments` returns static GeoJSON LineStrings reconstructed from each SUMO lane's unique coordinate samples; `frame` returns per-lane speed and congestion values so clients can recolor cached lines without downloading geometry at every timestep.
 
 The backend image includes `data/bus_osm.geojson`, a static OpenStreetMap snapshot dated 2026-11-11. The service imports it into the persistent volume on first bus lookup with an empty database. See the [data notices](data/README.md) for the other snapshots, attribution and license information.
 

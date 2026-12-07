@@ -54,6 +54,8 @@ def report_view_with_routing(
         "created_at": record["created_at"],
         "updated_at": record["updated_at"],
         "workflow_id": instance["id"] if instance else None,
+        "workflow_engine": instance.get("engine", "json") if instance else None,
+        "sla_escalated": bool(instance and instance.get("bpmn", {}).get("escalated")),
         "state": instance["state"] if instance else None,
         "history": sorted([*workflow_history, *routing_history], key=lambda event: event["created_at"]),
         "urgency": triage.get("urgency"),
