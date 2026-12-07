@@ -7,24 +7,19 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Chưa phát hành
 
-### Tài liệu kiến trúc runtime
-
-- Đồng bộ mô hình core headless, gói khai báo tùy chọn và ứng dụng chuyên ngành có code riêng; mô tả BPMN, quét tệp, giao diện gói, kiểm thử và giới hạn hiện tại.
-
-### Tích hợp core
-
-- Quét ảnh tại core trước khi tạo phản ánh, từ chối khi scanner lỗi hoặc phát hiện mã độc.
-- Truyền hạn phân công sang BPMN; phân công lại cập nhật timer, phản hồi thêm engine và cờ leo thang SLA.
-
 ### Bảo trì
 - **license**: annotate traffic simulation sources - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [2798748](https://github.com/HouHackathon-CHP/opencity-backend/commit/2798748a127c83ee94d4901c9404907ed7dfc9b7)
 - **compliance**: REUSE/SPDX headers and community templates - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [9526c1b](https://github.com/HouHackathon-CHP/opencity-backend/commit/9526c1b84ffebbeee04211a2b9f991a7186dbf6e)
 
 ### Các thay đổi khác
+- Merge pull request #37 from HouHackathon-CHP/dev - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [79aaf3e](https://github.com/HouHackathon-CHP/opencity-backend/commit/79aaf3e7b2723bd0fd9c23e5defd5a5e5364eed0)
+- Merge remote-tracking branch 'origin/main' into docs/runtime-architecture - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [a5aa77e](https://github.com/HouHackathon-CHP/opencity-backend/commit/a5aa77e71c87eb94efa9e341919e3f594166c827)
 - Merge pull request #36 from HouHackathon-CHP/dev - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [4fb24a1](https://github.com/HouHackathon-CHP/opencity-backend/commit/4fb24a13f11dadd6b183822eaedcfae528b5674e)
 - Merge remote-tracking branch 'origin/main' into feature/core-bpmn-integration - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [db67d4b](https://github.com/HouHackathon-CHP/opencity-backend/commit/db67d4b82e3f3bab0307dd2f4635204745135386)
 
 ### Tài liệu
+- **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [7e395e5](https://github.com/HouHackathon-CHP/opencity-backend/commit/7e395e51aad18f9b0e0e2e6e65beb35732bb3df3)
+- align architecture and runtime integration guides - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [d6a018a](https://github.com/HouHackathon-CHP/opencity-backend/commit/d6a018a4c8c132a7b5fc8f651a6a42e34991614c)
 - **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [e6b5d54](https://github.com/HouHackathon-CHP/opencity-backend/commit/e6b5d541678df80e861f1cfb97c5aac4f7cdbbab)
 - **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [14f0083](https://github.com/HouHackathon-CHP/opencity-backend/commit/14f0083d42f352ca5a29cc232165b5f4161987bd)
 
