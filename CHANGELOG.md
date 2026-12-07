@@ -7,6 +7,15 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Chưa phát hành
 
+### Tài liệu kiến trúc runtime
+
+- Đồng bộ mô hình core headless, gói khai báo tùy chọn và ứng dụng chuyên ngành có code riêng; mô tả BPMN, quét tệp, giao diện gói, kiểm thử và giới hạn hiện tại.
+
+### Tích hợp core
+
+- Quét ảnh tại core trước khi tạo phản ánh, từ chối khi scanner lỗi hoặc phát hiện mã độc.
+- Truyền hạn phân công sang BPMN; phân công lại cập nhật timer, phản hồi thêm engine và cờ leo thang SLA.
+
 ### Bảo trì
 - **license**: annotate traffic simulation sources - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [2798748](https://github.com/HouHackathon-CHP/opencity-backend/commit/2798748a127c83ee94d4901c9404907ed7dfc9b7)
 - **compliance**: REUSE/SPDX headers and community templates - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [9526c1b](https://github.com/HouHackathon-CHP/opencity-backend/commit/9526c1b84ffebbeee04211a2b9f991a7186dbf6e)
