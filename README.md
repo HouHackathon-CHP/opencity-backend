@@ -156,8 +156,14 @@ python -m venv .venv
 .venv\Scripts\python -m pytest -q
 ```
 
-This is a prototype API. The core still needs server-side anti-malware scanning, rate limiting, migration and production secret management. A record is intentionally retained if photo upload or workflow startup fails; the response contains warnings and the workflow can be retried. The backend does not connect to any official government service.
+This is a prototype API. The core provides ClamAV scanning before storage and the backend preflights report photos before record creation. Production still needs rate limiting, migration, scheduled backups and secret management. A record is intentionally retained if photo upload or workflow startup fails; the response contains warnings and the workflow can be retried. The backend does not connect to any official government service.
 
 ## License
 
 Apache-2.0. [LICENSE](LICENSE) contains the full text. The five direct Python packages are pinned and checked against reviewed OSI-approved licenses. See the [license audit](docs/license-audit.md) for model weights, datasets and external service terms.
+
+## BPMN and application integration
+
+New report workflows run on Flowable through the existing core API. Assignment passes `due_at`; reassignment updates the timer. Escalation keeps the core state `assigned` and adds `sla_escalated`; report responses include `workflow_engine`. Legacy JSON instances remain supported. Scanner failures (503) and detections (422) reject photo preflight before report creation; later failures are not an atomic rollback of the complete operation.
+
+The core also supports declarative applications through `/api/apps`, separate from `/api/opencity`. This backend remains a coded domain application; it is not necessary to convert maps, traffic simulation or specialized logic into manifests. See [architecture](docs/architecture.md) and the [integration guide](https://houhackathon-chp.github.io/opencity-documents/architecture/application-integration/).

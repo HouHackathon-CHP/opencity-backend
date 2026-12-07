@@ -75,3 +75,11 @@ session and ORM entities are introduced. DX-OS Core remains a separate headless
 service, not a Python package inside this backend. Deployment-time feature
 discovery remains in the frontend catalog; this backend does not load arbitrary
 plugin code at runtime.
+
+## Core integration and declarative applications
+
+OpenCity is a coded domain application (Layer 3), not a package loader. Shared H-P-D-I experiences belong to Layer 2; code directories are not DX-OS layers. Specialized rules, SQLite routing metadata, traffic simulation and API aggregation remain here.
+
+The separate core runtime exposes `/api/apps` for declarative models/forms/roles/BPMN and the frontend supplies `/apps`. New applications may use that runtime, write their own backend/UI against core APIs, or combine them with explicit integration code. Registering `EXTRA_UPSTREAMS` is deployment configuration, not runtime plugin discovery.
+
+Reports validate images and preflight `/objects/scan` before creating records. The Data service scans again before storage. Scanner failures are fail-closed. Later upload/workflow failures may retain a record with warnings. New core instances use Flowable through the existing `/instances` API; legacy instances remain supported. Assignment sends `due_at`; reassignment updates the timer. Core escalation preserves `assigned` with `sla_escalated`, while domain acceptance/transfer statuses remain in this backend. `workflow_engine` identifies the engine.
