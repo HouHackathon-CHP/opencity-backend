@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 HouHackathon-CHP
 # SPDX-License-Identifier: Apache-2.0
 
 opencity_select_ai_device() {

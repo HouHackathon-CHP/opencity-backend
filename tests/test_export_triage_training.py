@@ -1,3 +1,4 @@
+# SPDX-FileCopyrightText: 2026 HouHackathon-CHP
 # SPDX-License-Identifier: Apache-2.0
 """Keep tenant, version and privacy boundaries when exporting training labels."""
 

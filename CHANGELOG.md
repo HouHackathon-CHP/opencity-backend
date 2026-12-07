@@ -12,6 +12,13 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 - Quét ảnh tại core trước khi tạo phản ánh, từ chối khi scanner lỗi hoặc phát hiện mã độc.
 - Truyền hạn phân công sang BPMN; phân công lại cập nhật timer, phản hồi thêm engine và cờ leo thang SLA.
 
+### Bảo trì
+- **compliance**: REUSE/SPDX headers and community templates - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [9526c1b](https://github.com/HouHackathon-CHP/opencity-backend/commit/9526c1b84ffebbeee04211a2b9f991a7186dbf6e)
+
+### Tài liệu
+- **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [14f0083](https://github.com/HouHackathon-CHP/opencity-backend/commit/14f0083d42f352ca5a29cc232165b5f4161987bd)
+## [1.2.2] - 2026-12-06
+
 ### CI/CD
 - **changelog**: only commit the changelog from branch runs - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [5e7b3df](https://github.com/HouHackathon-CHP/opencity-backend/commit/5e7b3df0de6e2dce887907b50c3e4701675cc7d5)
 
