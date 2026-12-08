@@ -7,6 +7,13 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## Chưa phát hành
 
+### CI/CD
+- **cd**: separate staging and production SSH deploy - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [637b7af](https://github.com/HouHackathon-CHP/opencity-backend/commit/637b7afe051f08def2ccb3eb5bc27695f849ab74)
+
+### Các thay đổi khác
+- Merge pull request #38 from HouHackathon-CHP/dev - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [bb43af9](https://github.com/HouHackathon-CHP/opencity-backend/commit/bb43af9599cf16a85781e343c24d62cc759921a9)
+## [1.3.0] - 2026-12-07
+
 ### Bảo trì
 - **license**: annotate traffic simulation sources - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [2798748](https://github.com/HouHackathon-CHP/opencity-backend/commit/2798748a127c83ee94d4901c9404907ed7dfc9b7)
 - **compliance**: REUSE/SPDX headers and community templates - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [9526c1b](https://github.com/HouHackathon-CHP/opencity-backend/commit/9526c1b84ffebbeee04211a2b9f991a7186dbf6e)
@@ -18,6 +25,7 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 - Merge remote-tracking branch 'origin/main' into feature/core-bpmn-integration - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [db67d4b](https://github.com/HouHackathon-CHP/opencity-backend/commit/db67d4b82e3f3bab0307dd2f4635204745135386)
 
 ### Tài liệu
+- **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [9b820ba](https://github.com/HouHackathon-CHP/opencity-backend/commit/9b820bacad6a1437cf2d1b32f9e040f91e4633d6)
 - **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [7e395e5](https://github.com/HouHackathon-CHP/opencity-backend/commit/7e395e51aad18f9b0e0e2e6e65beb35732bb3df3)
 - align architecture and runtime integration guides - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [d6a018a](https://github.com/HouHackathon-CHP/opencity-backend/commit/d6a018a4c8c132a7b5fc8f651a6a42e34991614c)
 - **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [e6b5d54](https://github.com/HouHackathon-CHP/opencity-backend/commit/e6b5d541678df80e861f1cfb97c5aac4f7cdbbab)
