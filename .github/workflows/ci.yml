@@ -5,12 +5,26 @@ name: OpenCity Backend CI/CD
 on:
   push:
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
+      environment:
+        description: "Target deployment environment"
+        required: true
+        type: choice
+        default: "staging"
+        options:
+          - staging
+          - production
       target_ref:
         description: "Branch or tag to deploy on server"
         required: false
         default: "main"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
@@ -39,21 +53,35 @@ jobs:
           tags: opencity-backend:latest
 
   deploy:
-    name: Deploy to Production Server
+    name: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')) && 'Deploy to Production' || 'Deploy to Staging' }}
     runs-on: ubuntu-latest
     needs: docker-build
-    if: github.repository_owner == 'HouHackathon-CHP' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch')
+    if: >-
+      github.repository_owner == 'HouHackathon-CHP' && (
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'release' && github.event.action == 'published') ||
+        github.event_name == 'workflow_dispatch'
+      )
+    environment: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')) && 'production' || 'staging' }}
+    concurrency:
+      group: deploy-backend-${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')) && 'production' || 'staging' }}
+      cancel-in-progress: false
     steps:
       - name: Deploy opencity-backend over SSH
         env:
           SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY || secrets.OPENCITY_BACKEND || secrets.BACK }}
-          SERVER_HOST: ${{ secrets.SERVER_HOST || vars.SERVER_HOST || '118.70.222.137' }}
-          SERVER_PORT: ${{ secrets.SERVER_PORT || vars.SERVER_PORT || '2222' }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST || vars.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || vars.SERVER_PORT || '22' }}
           SERVER_USER: ${{ secrets.SERVER_USER || vars.SERVER_USER || 'chp' }}
-          TARGET_REF: ${{ inputs.target_ref || github.ref_name || 'main' }}
+          DEPLOY_ENV: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')) && 'production' || 'staging' }}
+          TARGET_REF: ${{ github.event.release.tag_name || inputs.target_ref || github.ref_name || 'main' }}
         run: |
           if [ -z "$SERVER_SSH_KEY" ]; then
             echo "::error::No deployment key was provided by SERVER_SSH_KEY, OPENCITY_BACKEND, or BACK."
+            exit 1
+          fi
+          if [ -z "$SERVER_HOST" ]; then
+            echo "::error::SERVER_HOST secret or variable is not configured for ${DEPLOY_ENV}."
             exit 1
           fi
           mkdir -p ~/.ssh
@@ -101,7 +129,7 @@ jobs:
             -o StrictHostKeyChecking=accept-new \
             -o BatchMode=yes \
             "${SERVER_USER}@${SERVER_HOST}" \
-            "~/opencity/redeploy.sh backend ${TARGET_REF}" 2>&1 || {
-              echo "::error::SSH deploy to ${SERVER_USER}@${SERVER_HOST}:${SERVER_PORT} failed (see SSH output above)."
+            "~/opencity/redeploy.sh backend ${TARGET_REF} ${DEPLOY_ENV}" 2>&1 || {
+              echo "::error::SSH deploy (${DEPLOY_ENV}) to ${SERVER_USER}@${SERVER_HOST}:${SERVER_PORT} failed (see SSH output above)."
               exit 1
             }
