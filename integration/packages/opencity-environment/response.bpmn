@@ -14,7 +14,7 @@
     <endEvent id="rejected"/>
     <sequenceFlow id="start-flow" sourceRef="start" targetRef="review"/>
     <sequenceFlow id="review-flow" sourceRef="review" targetRef="decision"/>
-    <sequenceFlow id="approve-flow" sourceRef="decision" targetRef="work"><conditionExpression>${decision == 'approved'}</conditionExpression></sequenceFlow>
+    <sequenceFlow id="approve-flow" sourceRef="decision" targetRef="work"><conditionExpression>${decision == 'approve'}</conditionExpression></sequenceFlow>
     <sequenceFlow id="reject-flow" sourceRef="decision" targetRef="rejected"/>
     <sequenceFlow id="work-flow" sourceRef="work" targetRef="verify"/>
     <sequenceFlow id="verify-flow" sourceRef="verify" targetRef="done"/>

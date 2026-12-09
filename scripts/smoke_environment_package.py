@@ -61,7 +61,8 @@ def main():
     case = "apps/cases/" + created["id"]
     assert created["state"] == "submitted"
     call("POST", case + "/actions/approve", creator, expected=403)
-    assert call("POST", case + "/actions/approve")["state"] == "assigned"
+    accepted = call("POST", case + "/actions/approve")
+    assert accepted["state"] == "assigned", accepted
     assert call("POST", case + "/actions/finish", creator)["state"] == "verification"
     assert call("POST", case + "/actions/resolve")["state"] == "resolved"
     detail = call("GET", case)
