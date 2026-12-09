@@ -110,10 +110,18 @@ def save_triage_suggestion(identity: Caller, report_id: str, source_updated_at: 
     return triage_suggestion_for(identity.tenant, report_id, suggestion_id)
 
 
+def _display_urgency(urgency: str, ranking: list[dict]) -> str:
+    # Older analyses stored a uniform distribution and "normal" on abstention.
+    if urgency == "normal" and len(ranking) == 3 and len({item["score"] for item in ranking}) == 1:
+        return "unassessed"
+    return urgency
+
+
 def _triage_view(row: sqlite3.Row) -> dict:
     result = dict(row)
     for field in ("ranked_labels", "signals", "similar", "urgency_ranked"):
         result[field] = json.loads(result[field])
+    result["urgency"] = _display_urgency(result["urgency"], result["urgency_ranked"])
     result["reviewed_unit"] = result.pop("chosen_unit")
     result["matched"] = bool(result["matched"]) if result["matched"] is not None else None
     return result
@@ -170,6 +178,21 @@ def triage_metrics(tenant: str) -> dict:
             FROM triage_reviews r WHERE r.tenant = ?
         """, (tenant, tenant)).fetchone()
     return dict(row)
+
+
+def reviewed_urgencies(tenant: str, report_ids: list[str]) -> dict[tuple[str, str], str]:
+    result = {}
+    if report_ids:
+        with closing(report_db()) as connection:
+            for start in range(0, len(report_ids), 500):
+                batch = report_ids[start:start + 500]
+                placeholders = ",".join("?" for _ in batch)
+                rows = connection.execute(
+                    f"SELECT report_id, source_updated_at, urgency FROM urgency_reviews "
+                    f"WHERE tenant = ? AND report_id IN ({placeholders})", (tenant, *batch),
+                )
+                result.update({(row["report_id"], row["source_updated_at"]): row["urgency"] for row in rows})
+    return result
 
 
 def get_urgency_review(tenant: str, report_id: str, source_updated_at: str) -> dict | None:
@@ -298,7 +321,7 @@ def get_duplicate_reviews(tenant: str, report_id: str) -> list[dict]:
 def triage_summary_map(tenant: str) -> dict[str, dict]:
     with closing(report_db()) as connection:
         rows = connection.execute(
-            """SELECT s.report_id, s.urgency, s.suggested_unit, s.similar, s.model_version
+            """SELECT s.report_id, s.source_updated_at, s.urgency, s.urgency_ranked, s.suggested_unit, s.similar, s.model_version
                FROM triage_suggestions s
                WHERE s.tenant = ?
                ORDER BY s.created_at ASC, s.rowid ASC""",
@@ -332,12 +355,13 @@ def triage_summary_map(tenant: str) -> dict[str, dict]:
         report_confirms = confirmed_map.get(row["report_id"], {})
         is_confirmed = any(v is True for k, v in report_confirms.items() if any(c["id"] == k for c in active_sim_list))
         result[row["report_id"]] = {
-            "urgency": row["urgency"],
+            "source_updated_at": row["source_updated_at"],
+            "urgency": _display_urgency(row["urgency"], json.loads(row["urgency_ranked"])),
             "suggested_unit": row["suggested_unit"],
             "model_version": row["model_version"],
             "similar_count": len(active_sim_list),
             "top_similarity": top_sim,
-            "has_duplicate": len(active_sim_list) > 0 and top_sim >= 0.50,
+            "has_duplicate": len(active_sim_list) > 0 and top_sim >= config.DUPLICATE_ALERT_SCORE,
             "duplicate_confirmed": is_confirmed,
             "duplicate_reviews": report_confirms,
         }

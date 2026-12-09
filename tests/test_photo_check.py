@@ -69,6 +69,26 @@ def test_observer_never_receives_the_report_and_verdict_uses_observation(monkeyp
     assert result.model_dump() == {"status": "insufficient", "evidence": observed}
 
 
+@pytest.mark.parametrize("retry_text", ["Xe máy nằm trên đường.", "Xe máy 道路"])
+def test_mixed_script_observation_is_retried_before_classification(monkeypatch, retry_text):
+    observations = iter(["Xe máy 车辆", retry_text])
+
+    async def fake_response(client, schema, messages):
+        if schema is photo_check.PhotoObservation:
+            return schema(observation=next(observations))
+        assert retry_text == "Xe máy nằm trên đường."
+        assert retry_text in str(messages)
+        return schema(answer="A")
+
+    monkeypatch.setattr(photo_check, "_structured", fake_response)
+    inference = photo_check._infer("Tai nạn", "Va chạm", b"image")
+    if retry_text.endswith("道路"):
+        with pytest.raises(ValueError, match="Han characters"):
+            asyncio.run(inference)
+    else:
+        assert asyncio.run(inference).evidence == retry_text
+
+
 def test_switching_weight_revision_invalidates_previous_verdict(monkeypatch):
     record = {"payload": {"title": "Ổ gà", "description": "Đường hỏng",
                           "attachment_ids": ["photo-a"]}}

@@ -12,7 +12,10 @@ AI_URL = os.getenv("AI_URL", "http://opencity-ai:8000")
 VLM_URL = os.getenv("VLM_URL", "").rstrip("/")
 VLM_MODEL_REVISION = os.getenv("VLM_MODEL_REVISION", "52d6c8ffea26cc873ac5ad116f8631268d7eb503")
 VLM_REQUEST_TIMEOUT = int(os.getenv("VLM_REQUEST_TIMEOUT", "35"))
-VLM_JOB_TIMEOUT = 2 * VLM_REQUEST_TIMEOUT + 20
+VLM_JOB_TIMEOUT = 3 * VLM_REQUEST_TIMEOUT + 20
+DUPLICATE_ALERT_SCORE = float(os.getenv("DUPLICATE_ALERT_SCORE", "0.50"))
+if not 0 <= DUPLICATE_ALERT_SCORE <= 1:
+    raise ValueError("DUPLICATE_ALERT_SCORE must be between 0 and 1")
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
 REPORT_CATEGORIES = {"Hạ tầng", "Môi trường", "Giao thông", "Chiếu sáng", "Cây xanh", "Khác"}
