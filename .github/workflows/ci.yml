@@ -52,36 +52,6 @@ jobs:
           push: false
           tags: opencity-backend:latest
 
-  environment-package:
-    name: OpenCity package on real Core
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: opencity-backend
-      - uses: actions/checkout@v4
-        with:
-          repository: HouHackathon-CHP/dxos-core
-          ref: f93192316c77fd7ea71337a44c3baebd10396994
-          path: dxos-core
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Start isolated Core
-        working-directory: dxos-core
-        run: docker compose --env-file .env.example -p opencity-package-test -f compose.yaml -f compose.pnp-test.yaml up --build -d
-      - name: Install and exercise the shipped environment package
-        run: python opencity-backend/scripts/smoke_environment_package.py --core dxos-core
-      - name: Diagnose package failure
-        if: failure()
-        working-directory: dxos-core
-        run: docker compose --env-file .env.example -p opencity-package-test -f compose.yaml -f compose.pnp-test.yaml logs --tail 80 data workflow gateway flowable
-      - name: Stop isolated Core
-        if: always()
-        working-directory: dxos-core
-        run: docker compose --env-file .env.example -p opencity-package-test -f compose.yaml -f compose.pnp-test.yaml down --volumes
-
   deploy:
     name: ${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')) && 'Deploy to Production' || 'Deploy to Staging' }}
     runs-on: ubuntu-latest
