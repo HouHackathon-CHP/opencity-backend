@@ -194,4 +194,4 @@ New report workflows run on Flowable through the existing core API. Assignment p
 
 The core also supports declarative applications through `/api/apps`, separate from `/api/opencity`. This backend remains a coded domain application; it is not necessary to convert maps, traffic simulation or specialized logic into manifests. See [architecture](docs/architecture.md) and the [integration guide](https://houhackathon-chp.github.io/opencity-documents/architecture/application-integration/).
 
-The independent Plug & Play example is [dxos-procurement](https://github.com/HouHackathon-CHP/dxos-procurement): an internal purchase request package and its own portal. It runs with Core alone and does not use OpenCity APIs or datasets.
+The independent Plug & Play example is [ProcureFlow](https://github.com/HouHackathon-CHP/dxos-core/tree/main/examples/procureflow): an internal purchase request package and its own portal. It runs with Core alone and does not use OpenCity APIs or datasets.
