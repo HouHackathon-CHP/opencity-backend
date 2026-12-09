@@ -11,7 +11,22 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 - **cd**: separate staging and production SSH deploy - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [637b7af](https://github.com/HouHackathon-CHP/opencity-backend/commit/637b7afe051f08def2ccb3eb5bc27695f849ab74)
 
 ### Các thay đổi khác
+- Merge pull request #39 from HouHackathon-CHP/dev - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [7c1bc2d](https://github.com/HouHackathon-CHP/opencity-backend/commit/7c1bc2d1365b064b8ffb6a643d970edf76cec573)
 - Merge pull request #38 from HouHackathon-CHP/dev - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [bb43af9](https://github.com/HouHackathon-CHP/opencity-backend/commit/bb43af9599cf16a85781e343c24d62cc759921a9)
+
+### Tài liệu
+- **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [d22baaa](https://github.com/HouHackathon-CHP/opencity-backend/commit/d22baaa07c5a12f5756ec6daf8285dd41dd63f19)
+
+### Đã sửa
+- branch environment review on the submitted action - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [35bdde3](https://github.com/HouHackathon-CHP/opencity-backend/commit/35bdde36da51a557e6428666c972b2d67175801d)
+- use valid SPDX header for environment BPMN - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [20bb2e3](https://github.com/HouHackathon-CHP/opencity-backend/commit/20bb2e3bcd68106ae6530c64cf846b25d51de624)
+
+### Đã thay đổi
+- remove environment demo in favor of standalone procurement - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [736d06a](https://github.com/HouHackathon-CHP/opencity-backend/commit/736d06af6e433819852bedb9f96b43eff84679b2)
+
+### Đã thêm
+- create declarative environment cases from AQI evidence - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [3f23622](https://github.com/HouHackathon-CHP/opencity-backend/commit/3f236229124d171836aa5e6e0f054c053cacf374)
+- **integration**: connect OpenCity with scoped application credentials - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [7ea3c86](https://github.com/HouHackathon-CHP/opencity-backend/commit/7ea3c86db2500b73e103ad20ede4aba91f6d630e)
 ## [1.3.0] - 2026-12-07
 
 ### Bảo trì
