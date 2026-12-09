@@ -26,10 +26,16 @@ async def core_response(
     base: str, path: str, identity: Caller, method: str = "GET", *,
     json_body: dict | None = None, files: dict | None = None,
 ) -> httpx.Response:
+    headers = core_headers(identity)
+    if config.CONNECTION_TOKEN and base in {config.DATA_URL, config.WORKFLOW_URL}:
+        service = "data" if base == config.DATA_URL else "workflow"
+        base = f"{config.CORE_GATEWAY_URL.rstrip('/')}/api/{service}"
+        headers.pop("X-Internal-Secret", None)
+        headers["Authorization"] = "Bearer " + config.CONNECTION_TOKEN
     try:
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.request(
-                method, f"{base.rstrip('/')}{path}", headers=core_headers(identity),
+                method, f"{base.rstrip('/')}{path}", headers=headers,
                 json=json_body, files=files,
             )
     except httpx.RequestError as exc:
