@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SPDX-License-Identifier: Apache-2.0; Copyright 2026 HouHackathon-CHP -->
+<!-- SPDX-FileCopyrightText: 2026 HouHackathon-CHP
+     SPDX-License-Identifier: Apache-2.0 -->
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="urn:opencity:environment">
   <process id="environment-response" name="Xử lý quan trắc môi trường" isExecutable="true">
     <startEvent id="start"/>
