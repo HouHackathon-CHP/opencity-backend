@@ -2,16 +2,18 @@
   "format": "dxos.connection.v1",
   "id": "opencity",
   "name": "OpenCity",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "backend_port": 8000,
   "entrypoint": "/",
   "scopes": [
     "records.read", "records.write", "objects.read", "objects.write", "objects.scan",
-    "workflow.read", "workflow.start", "workflow.act", "identity.delegate"
+    "workflow.read", "workflow.start", "workflow.act", "identity.delegate",
+    "packages.read", "cases.read", "cases.create", "intelligence.classify"
   ],
   "record_kinds": ["field-report"],
   "workflow_keys": ["report-handling"],
-  "delegation_roles": ["citizen", "operator"],
+  "package_ids": ["opencity-environment"],
+  "delegation_roles": ["citizen", "operator", "air_quality_operator"],
   "public_get": [
     "docs", "redoc", "openapi.json", "bulletins", "bulletins/{id}", "hotlines",
     "air-quality/summary", "air-quality/stations", "air-quality/stations/{id}",

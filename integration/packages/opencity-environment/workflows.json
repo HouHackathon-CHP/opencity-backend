@@ -1,0 +1,8 @@
+{
+  "environment-response": {"engine": "flowable", "xml_file": "response.bpmn", "tasks": {
+    "review": {"state": "submitted", "roles": ["air_quality_operator", "admin"], "actions": {"approve": "approved", "reject": "rejected"}, "different_from_starter": true},
+    "work": {"state": "assigned", "roles": ["air_quality_operator", "admin"], "actions": {"finish": "review"}},
+    "verify": {"state": "verification", "roles": ["air_quality_operator", "admin"], "actions": {"resolve": "resolved"}, "different_from_starter": true},
+    "overdue": {"state": "escalated", "roles": ["admin"], "actions": {"resolve_overdue": "resolved"}, "different_from_starter": true}
+  }}
+}

@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Included by compose.yaml. This overlay also works with dxos-core/compose.yaml.
 services:
+  data:
+    environment:
+      INTELLIGENCE_URL: http://opencity-ai:8000
+      INTELLIGENCE_SECRET: ${INTELLIGENCE_PROVIDER_SECRET:-${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}}
   gateway:
     environment:
       EXTRA_UPSTREAMS: '{"opencity":"http://opencity-backend:8000"}'
@@ -13,6 +17,7 @@ services:
   opencity-ai:
     build: ../opencity-ai
     environment:
+      INTELLIGENCE_PROVIDER_SECRET: ${INTELLIGENCE_PROVIDER_SECRET:-${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}}
       INTERNAL_GATEWAY_SECRET: ${OPENCITY_GATEWAY_SECRET:-${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}}
 
   opencity-backend:

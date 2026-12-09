@@ -1,0 +1,13 @@
+{
+  "response": {"fields": {
+    "title": {"type": "string", "label": "Tiêu đề", "max_length": 500},
+    "station_code": {"type": "string", "label": "Mã trạm", "max_length": 128},
+    "reading_id": {"type": "string", "label": "Định danh số đo nguồn", "max_length": 128},
+    "recorded_at": {"type": "string", "label": "Thời điểm số đo", "max_length": 100},
+    "aqi": {"type": "integer", "label": "AQI nguồn"},
+    "source_snapshot": {"type": "string", "label": "Bản chụp dữ liệu nguồn (JSON)", "max_length": 20000},
+    "ai_request_id": {"type": "string", "label": "Tham chiếu lần suy luận AI", "required": false, "max_length": 128},
+    "ai_assessment": {"type": "string", "label": "Gợi ý AI và trạng thái (JSON)", "max_length": 20000},
+    "response_notes": {"type": "string", "label": "Ghi chú và kết quả xử lý", "required": false, "max_length": 10000}
+  }}
+}

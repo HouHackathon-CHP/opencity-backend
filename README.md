@@ -193,3 +193,44 @@ Apache-2.0. [LICENSE](LICENSE) contains the full text. The five direct Python pa
 New report workflows run on Flowable through the existing core API. Assignment passes `due_at`; reassignment updates the timer. Escalation keeps the core state `assigned` and adds `sla_escalated`; report responses include `workflow_engine`. Legacy JSON instances remain supported. Scanner failures (503) and detections (422) reject photo preflight before report creation; later failures are not an atomic rollback of the complete operation.
 
 The core also supports declarative applications through `/api/apps`, separate from `/api/opencity`. This backend remains a coded domain application; it is not necessary to convert maps, traffic simulation or specialized logic into manifests. See [architecture](docs/architecture.md) and the [integration guide](https://houhackathon-chp.github.io/opencity-documents/architecture/application-integration/).
+
+## AQI → hồ sơ môi trường → kiểm chứng
+
+Nghiệp vụ `opencity-environment` trong `integration/packages/` là gói biểu mẫu và
+BPMN thực chạy trên Core. Backend chỉ đọc số đo AQI đã lưu, chụp dữ liệu nguồn,
+gọi năng lực phân loại dùng chung `/api/intelligence/classify` và tạo hồ sơ.
+Core thực thi quy trình, quyền và lịch sử; giao diện `/apps` tự dựng theo gói.
+
+Sau khi cập nhật cả Core, AI, backend và frontend trên `dev`, đăng nhập admin để
+lấy `DXOS_TOKEN`, rồi chạy từ repo backend:
+
+```powershell
+python scripts/register_connection.py --rotate
+python ../dxos-core/scripts/packages.py install integration/packages/opencity-environment
+docker compose up --build -d
+```
+
+Nếu đã đăng ký ứng dụng, giữ `.env` chứa secret cũ; không xóa để tạo lại credential.
+`--rotate` bổ sung scope mới của manifest 1.1.0 và thu hồi credential cũ. Có thể cài
+gói bằng giao diện `/apps` của admin, tải cả ba JSON và `response.bpmn`.
+
+1. Tài khoản `air_quality_operator` mở `/air-quality`, chọn trạm hoạt động có số đo,
+   điền ghi chú và chọn **Tạo hồ sơ từ số đo này**. Không tạo khi trạm thiếu dữ liệu.
+2. Chọn mở hồ sơ. Số đo, reading ID, thời gian, bản chụp nguồn và AI request ID
+   được lưu trong sự kiện tạo. Cùng người dùng/cùng số đo bấm lại trả cùng hồ sơ
+   với payload đầu tiên; sửa ghi chú trong hồ sơ nếu cần.
+3. Một cán bộ khác có `air_quality_operator` hoặc admin duyệt/từ chối. Người tạo
+   không tự duyệt. AI không tự chuyển trạng thái hay phát cảnh báo cho người dân.
+4. Cán bộ thực hiện, cập nhật kết quả và chọn `finish`; người khác kiểm tra và
+   đóng hồ sơ. Quá hạn 48 giờ chuyển cho admin. Nếu AI lỗi, hồ sơ ghi
+   `unavailable` và vẫn chờ người duyệt, không giả kết quả suy luận.
+5. Admin vào `/admin/data`, tạo bản chụp, chọn nhóm `business-case` để truy sự kiện
+   nguồn và nhóm `inference` để xem lần phân loại tương ứng qua `ai_request_id`.
+
+AI dùng E5 với nhãn/ví dụ tham chiếu do ứng dụng cung cấp. Điểm xếp hạng không
+phải xác suất đã hiệu chuẩn; gợi ý có thể từ chối kết luận. Gói chưa tự động tạo
+hồ sơ từ luồng MQTT và không chứng minh độ chính xác của cảm biến/WAQI. Bản chụp
+giữ dữ liệu đã nhận; trường nguồn chỉnh sửa sau đó vẫn truy được bản gốc qua audit.
+
+CI chạy gói thật với Keycloak, Flowable, PostgreSQL, Parquet và DuckDB trong stack
+riêng. Dữ liệu nguồn/AI của bài CI là fixture ghi rõ, kiểm thử AI thật chạy ở repo AI.

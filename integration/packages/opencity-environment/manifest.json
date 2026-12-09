@@ -1,0 +1,9 @@
+{
+  "format": "dxos.bizapp.v1", "id": "opencity-environment", "version": "1.0.0",
+  "name": "OpenCity · Xử lý quan trắc môi trường",
+  "models": {
+    "response": {"name": "Hồ sơ xử lý số liệu AQI", "workflow": "environment-response",
+      "create_roles": ["air_quality_operator"], "read_roles": ["air_quality_operator"],
+      "edit_roles": ["air_quality_operator"]}
+  }
+}

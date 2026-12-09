@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from app.services.environment_response import create_response
 
 from app.core.security import Caller, caller
 from app.schemas.air_quality import (
@@ -14,6 +16,15 @@ from app.schemas.air_quality import (
 from app.services import air_quality as service
 
 router = APIRouter()
+
+
+class ResponseInput(BaseModel):
+    note: str = Field(default="Đề nghị đánh giá số đo và xác định biện pháp xử lý.", max_length=2000)
+
+
+@router.post("/air-quality/stations/{code}/response-case", status_code=201)
+async def create_environment_response(code: str, body: ResponseInput, identity: Caller = Depends(caller)):
+    return await create_response(code, body.note, identity)
 
 
 @router.get("/air-quality/summary")
