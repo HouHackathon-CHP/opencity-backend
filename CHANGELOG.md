@@ -11,11 +11,14 @@ và dự án này tuân thủ [Semantic Versioning](https://semver.org/spec/v2.0
 - **cd**: separate staging and production SSH deploy - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [637b7af](https://github.com/HouHackathon-CHP/opencity-backend/commit/637b7afe051f08def2ccb3eb5bc27695f849ab74)
 
 ### Các thay đổi khác
+- Merge pull request #41 from HouHackathon-CHP/dev - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [9ba5472](https://github.com/HouHackathon-CHP/opencity-backend/commit/9ba5472645e1cfdc7e6e85fa23d0fed9444b3d40)
 - Merge pull request #40 from HouHackathon-CHP/feat/ai-triage-and-photo-check - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [ed6455f](https://github.com/HouHackathon-CHP/opencity-backend/commit/ed6455f47d4becf4ad62a66d7a52bedc8a22bb62)
 - Merge pull request #39 from HouHackathon-CHP/dev - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [7c1bc2d](https://github.com/HouHackathon-CHP/opencity-backend/commit/7c1bc2d1365b064b8ffb6a643d970edf76cec573)
 - Merge pull request #38 from HouHackathon-CHP/dev - Nguyễn Hà Phương ([@ourstorycomic](https://github.com/ourstorycomic)) in [bb43af9](https://github.com/HouHackathon-CHP/opencity-backend/commit/bb43af9599cf16a85781e343c24d62cc759921a9)
 
 ### Tài liệu
+- point ProcureFlow example to Core - Trần Trọng Chiến ([@blueMonkey23](https://github.com/blueMonkey23)) in [1767101](https://github.com/HouHackathon-CHP/opencity-backend/commit/17671013f56c1107b8bc499c58b33d39bd78ff4c)
+- **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [df6b994](https://github.com/HouHackathon-CHP/opencity-backend/commit/df6b99463064fe101d430730dee4e3354a86e775)
 - **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [194cf46](https://github.com/HouHackathon-CHP/opencity-backend/commit/194cf464de4411952b37db49ceb28a964ddf1edf)
 - **changelog**: update CHANGELOG.md [skip ci] - github-actions[bot] in [d22baaa](https://github.com/HouHackathon-CHP/opencity-backend/commit/d22baaa07c5a12f5756ec6daf8285dd41dd63f19)
 
