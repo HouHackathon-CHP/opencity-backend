@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import sqlite3
+import unicodedata
 from io import BytesIO
 from typing import Literal
 from urllib.parse import quote
@@ -20,7 +21,7 @@ from app.core.security import Caller
 from app.repositories import photo_checks
 from app.services.vlm_client import INFERENCE_SLOT, structured as _structured
 
-PROMPT_VERSION = 4
+PROMPT_VERSION = 6
 LOGGER = logging.getLogger(__name__)
 
 INSTRUCTIONS = (
@@ -30,17 +31,9 @@ INSTRUCTIONS = (
     "khi ảnh chỉ thấy một phần hiện trường và không xác nhận được mọi phương tiện, số lượng, "
     "địa điểm, thời điểm hoặc nguyên nhân được mô tả. A chỉ xác nhận ảnh hỗ trợ sự cố chính. "
     "B: Quan sát chỉ thấy chủ thể liên quan, chưa thấy dấu hiệu của sự cố chính hoặc thiếu "
-    "điều kiện thiết yếu tạo nên sự cố. Ví dụ, một xe đang đỗ chưa chứng minh đỗ liên tục hai ngày. "
+    "điều kiện thiết yếu tạo nên sự cố. "
     "C: Ảnh rõ ràng mô tả sự cố hoặc chủ thể khác hẳn phản ánh, hoặc chỉ cho thấy một nội dung "
     "không liên quan. Ảnh màn hình vẫn có thể phù hợp nếu thể hiện đúng sự việc đang được phản ánh. "
-    "Ví dụ: Quan sát 'Hố ga hở trên vỉa hè', báo 'mất nắp cống' → A. "
-    "Quan sát 'xe tải lật bên đường, kính vỡ và mảnh vỡ trên mặt đường', báo 'hai ô tô "
-    "và xe máy va chạm' → A, vì đã thấy dấu hiệu tai nạn giao thông dù chưa đếm đủ xe. "
-    "Quan sát 'xe tải đang chạy trên đường, không thấy hư hỏng', báo 'hai ô tô và xe máy va chạm' → B. "
-    "Quan sát 'xe đang đỗ cạnh biển báo', báo 'xe đỗ tại đây hai ngày liên tiếp' → B. "
-    "Quan sát 'dây cáp sa xuống đường', báo 'biển tên phố bị rơi' → C. "
-    "Quan sát 'ảnh chụp phần mềm xem X-quang' và báo 'cột điện đổ giữa đường' → C. "
-    "Quan sát 'ảnh chụp phần mềm xem X-quang' và phản ánh chỉ gồm lời đùa vô nghĩa → C. "
     "Trả về mã A, B hoặc C."
 )
 OBSERVE = (
@@ -124,12 +117,18 @@ def schedule(record: dict, identity: Caller, background: BackgroundTasks) -> dic
 async def _infer(title: str, description: str, image: bytes) -> PhotoVerdict:
     b64 = base64.b64encode(image).decode("ascii")
     async with httpx.AsyncClient(timeout=config.VLM_REQUEST_TIMEOUT, trust_env=False) as client:
-        observed = await _structured(client, PhotoObservation, [
-            {"role": "user", "content": [
-                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
-                {"type": "text", "text": OBSERVE},
-            ]},
-        ])
+        for instruction in (OBSERVE, OBSERVE + " Chỉ dùng chữ viết tiếng Việt, không chép chữ Hán trong ảnh."):
+            observed = await _structured(client, PhotoObservation, [
+                {"role": "user", "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                    {"type": "text", "text": instruction},
+                ]},
+            ])
+            if not any("IDEOGRAPH" in unicodedata.name(char, "") or char == "〇"
+                       for char in observed.observation):
+                break
+        else:
+            raise ValueError("Photo observation contains Han characters")
         decision = await _structured(client, PhotoRelation, [
             {"role": "system", "content": INSTRUCTIONS},
             {"role": "user", "content": "Hãy chọn đáp án cho trường hợp sau.\n" + json.dumps({

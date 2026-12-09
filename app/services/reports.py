@@ -35,6 +35,8 @@ def report_view_with_routing(
         "from_unit": event["from_unit"], "to_unit": event["to_unit"], "note": event["note"],
     } for event in (routing or {}).get("events", [])]
     triage = triage_summary or {}
+    if triage.get("source_updated_at", record["updated_at"]) != record["updated_at"]:
+        triage = {}
     return {
         "id": record["id"],
         "title": record["payload"].get("title", ""),

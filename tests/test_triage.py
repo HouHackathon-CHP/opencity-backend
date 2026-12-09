@@ -25,6 +25,19 @@ CITIZEN = {**DISPATCHER, "X-DXOS-User": "citizen-1", "X-DXOS-Roles": "citizen"}
 OUTSIDER = {**DISPATCHER, "X-DXOS-Tenant": "tenant-2"}
 
 
+def test_review_references_and_legacy_abstention(monkeypatch, tmp_path):
+    from app.repositories.reports import _display_urgency, reviewed_urgencies, save_urgency_review
+
+    monkeypatch.setattr(config, "REPORT_DB_PATH", str(tmp_path / "reviews.sqlite3"))
+    for tenant, level in [("a", "high"), ("b", "low")]:
+        save_urgency_review(Caller("staff", tenant, frozenset()), "same-id", "v1", level)
+    reviews = reviewed_urgencies("a", ["same-id"])
+    assert reviews == {("same-id", "v1"): "high"}
+    assert ("same-id", "v2") not in reviews
+    assert _display_urgency("normal", [{"score": 0.3333}] * 3) == "unassessed"
+    assert _display_urgency("normal", [{"score": 0.7}, {"score": 0.2}, {"score": 0.1}]) == "normal"
+
+
 def test_human_urgency_label_is_tenant_scoped_and_matches_report_version(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "REPORT_DB_PATH", str(tmp_path / "routing.sqlite3"))
     record = {"id": "review-1", "kind": "field-report", "created_by": "citizen-1",
@@ -152,7 +165,7 @@ def test_suggestion_is_scoped_and_dispatch_review_is_audited(monkeypatch, tmp_pa
     assert created.status_code == 201
     suggestion = created.json()
     assert suggestion["suggested_unit"] == "infrastructure"
-    assert suggestion["urgency"] == "normal"
+    assert suggestion["urgency"] == "unassessed"
     assert suggestion["similar"][0]["id"] == "report-2"
     assert client.get(route, headers=OUTSIDER).status_code == 404
     assert client.get(route, headers=DISPATCHER).json()["stale"] is False
@@ -175,7 +188,7 @@ def test_suggestion_is_scoped_and_dispatch_review_is_audited(monkeypatch, tmp_pa
     assert any(base == config.AI_URL for base, _, _ in calls)
 
 
-def test_unknown_text_routes_to_manual_intake(monkeypatch):
+def test_unknown_text_requests_manual_review(monkeypatch):
     record = {"id": "report-unknown", "updated_at": "2026-11-01T00:00:00+00:00"}
     visible = {"id": "report-unknown", "title": "xyzzy plugh qwerty",
                "description": "xyzzy plugh qwerty", "address": "", "state": "submitted",
@@ -200,8 +213,8 @@ def test_unknown_text_routes_to_manual_intake(monkeypatch):
                         lambda _identity, _report_id, _updated, analysis: analysis)
     result = asyncio.run(triage_service.generate_suggestion(
         "report-unknown", Caller("dispatcher-1", "tenant-1", frozenset({"reports_dispatcher"}))))
-    assert result["suggested_unit"] == "intake"
-    assert result["urgency"] == "normal"
+    assert result["suggested_unit"] == "unassessed"
+    assert result["urgency"] == "unassessed"
 
 
 def test_create_report_triggers_automatic_ai_triage(monkeypatch, tmp_path):

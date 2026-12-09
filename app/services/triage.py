@@ -8,43 +8,14 @@ from fastapi import HTTPException
 
 from app.core import config, core_client
 from app.core.security import Caller
-from app.repositories.reports import save_triage_suggestion, triage_suggestion_for
+from app.repositories.reports import reviewed_urgencies, save_triage_suggestion, triage_suggestion_for
 from app.services.reports import get_report_record, visible_report_views
 
 logger = logging.getLogger("opencity.triage")
 
 
-
-SEED_EXAMPLES = [
-    ("infrastructure", "đèn đường hỏng không sáng cần sửa chiếu sáng"),
-    ("infrastructure", "ổ gà mặt đường xuống cấp vỉa hè hư hỏng"),
-    ("infrastructure", "cống thoát nước tắc ngập đường"),
-    ("environment", "rác thải không được thu gom ô nhiễm"),
-    ("environment", "cây xanh gãy đổ cành cây nguy hiểm"),
-    ("environment", "nước thải khói bụi ô nhiễm môi trường"),
-    ("transport", "ùn tắc giao thông xe cộ kẹt đường"),
-    ("transport", "đèn tín hiệu giao thông không hoạt động"),
-    ("transport", "xe buýt chậm tuyến xe sai lịch"),
-    ("intake", "kiến nghị khác cần được tiếp nhận và xem xét"),
-    ("intake", "nội dung chưa rõ đơn vị xử lý cần hỗ trợ"),
-    ("intake", "thông tin chung đề xuất cải thiện dịch vụ"),
-]
-
-URGENCY_EXAMPLES = [
-    ("high", "dây điện đứt nguy hiểm có người bị thương cần xử lý khẩn cấp"),
-    ("high", "cây đổ chắn đường gây tai nạn nguy hiểm"),
-    ("high", "ngập sâu sạt lở cháy nổ đe dọa an toàn"),
-    ("normal", "đèn đường hỏng cần sửa trong tuần"),
-    ("normal", "rác thải chưa được thu gom nhiều ngày"),
-    ("normal", "ổ gà trên đường cần bảo trì"),
-    ("low", "đề xuất cải thiện cảnh quan khu phố"),
-    ("low", "góp ý thêm biển chỉ dẫn thuận tiện"),
-    ("low", "kiến nghị nâng cấp tiện ích khi có kế hoạch"),
-]
-
-
 def report_text(report: dict) -> str:
-    return " ".join(str(report.get(field) or "") for field in ("title", "description", "address"))[:2000]
+    return " ".join(str(report.get(field) or "") for field in ("title", "description"))[:2000]
 
 
 async def generate_suggestion(report_id: str, identity: Caller) -> dict:
@@ -55,10 +26,13 @@ async def generate_suggestion(report_id: str, identity: Caller) -> dict:
         raise HTTPException(status_code=404, detail="Report not found")
     if target["state"] == "resolved":
         raise HTTPException(status_code=409, detail="Resolved reports need no triage")
-    others = [item for item in reports if item["id"] != report_id]
-    examples = [{"label": unit, "text": text} for unit, text in SEED_EXAMPLES]
-    examples.extend({"label": item["assigned_unit"], "text": report_text(item)}
-                    for item in others if item["assigned_unit"] in config.VALID_UNITS)
+    others = sorted((item for item in reports if item["id"] != report_id and len(report_text(item).strip()) >= 3),
+                    key=lambda item: item.get("created_at") or "", reverse=True)
+    examples = [{"label": item["assigned_unit"], "text": report_text(item)}
+                for item in others if item["assigned_unit"] in config.VALID_UNITS]
+    reviews = reviewed_urgencies(identity.tenant, [item["id"] for item in others])
+    urgency_examples = [{"label": reviews[(item["id"], item["updated_at"])], "text": report_text(item)}
+                        for item in others if (item["id"], item.get("updated_at")) in reviews]
     candidates = [
         {
             "id": item["id"],
@@ -86,20 +60,20 @@ async def generate_suggestion(report_id: str, identity: Caller) -> dict:
             ranked[0].get("label") not in config.VALID_UNITS):
         raise HTTPException(status_code=502, detail="AI service returned an invalid unit")
     if not analysis.get("signals"):
-        analysis["suggested_unit"] = "intake"
+        analysis["suggested_unit"] = "unassessed"
     urgency = await core_client.core_json(
         config.AI_URL, "/analyze", identity, "POST",
         json_body={
             "text": report_text(target),
             "labels": ["high", "normal", "low"],
-            "examples": [{"label": level, "text": text} for level, text in URGENCY_EXAMPLES],
+            "examples": urgency_examples[:120],
         },
     )
     urgency_ranked = urgency.get("ranked_labels")
     if (not isinstance(urgency_ranked, list) or not urgency_ranked or
             urgency_ranked[0].get("label") not in {"high", "normal", "low"}):
         raise HTTPException(status_code=502, detail="AI service returned an invalid urgency")
-    analysis["urgency"] = urgency_ranked[0]["label"] if urgency.get("signals") else "normal"
+    analysis["urgency"] = urgency_ranked[0]["label"] if urgency.get("signals") else "unassessed"
     analysis["urgency_ranked"] = urgency_ranked
     return save_triage_suggestion(identity, report_id, record["updated_at"], analysis)
 

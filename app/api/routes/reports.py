@@ -51,10 +51,11 @@ def get_triage_metrics(identity: Caller = Depends(caller)) -> dict:
 async def _run_auto_triage(report_id: str, tenant: str, created_by: str) -> None:
     suggestion = await triage_service.auto_triage_new_report(report_id, tenant, created_by)
     if suggestion:
-        urgency = suggestion.get("urgency", "normal")
-        unit = suggestion.get("suggested_unit", "intake")
+        urgency = {"high": "Cao", "normal": "Trung bình", "low": "Thấp"}.get(suggestion.get("urgency"), "Chưa đủ thông tin")
+        unit = next((name for name, code in config.REPORT_UNITS.items()
+                     if code == suggestion.get("suggested_unit")), "Cần cán bộ xem xét")
         similar = suggestion.get("similar") or []
-        top_duplicate = similar[0] if similar and similar[0].get("similarity", 0) >= 0.75 else None
+        top_duplicate = similar[0] if similar and similar[0].get("similarity", 0) >= config.DUPLICATE_ALERT_SCORE else None
 
         detail_msg = f"Hồ sơ #{report_id[:8]} [AI: {unit} | Mức: {urgency}]"
         if top_duplicate:
@@ -64,7 +65,7 @@ async def _run_auto_triage(report_id: str, tenant: str, created_by: str) -> None
             with connection:
                 add_notification(
                     connection, tenant, report_id, "dispatcher", "reports",
-                    "triage_ready", "AI đã tự động phân luồng phản ánh", detail_msg,
+                    "triage_ready", "AI đã phân tích phản ánh", detail_msg,
                 )
 
 
