@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Included by compose.yaml. This overlay also works with dxos-core/compose.yaml.
 services:
+  data:
+    environment:
+      INTELLIGENCE_URL: http://opencity-ai:8000
+      INTELLIGENCE_SECRET: ${INTELLIGENCE_PROVIDER_SECRET:-${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}}
   gateway:
     environment:
       EXTRA_UPSTREAMS: '{"opencity":"http://opencity-backend:8000"}'
@@ -13,7 +17,8 @@ services:
   opencity-ai:
     build: ../opencity-ai
     environment:
-      INTERNAL_GATEWAY_SECRET: ${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}
+      INTELLIGENCE_PROVIDER_SECRET: ${INTELLIGENCE_PROVIDER_SECRET:-${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}}
+      INTERNAL_GATEWAY_SECRET: ${OPENCITY_GATEWAY_SECRET:-${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}}
 
   opencity-backend:
     build: ../opencity-backend
@@ -21,7 +26,9 @@ services:
       DATA_URL: http://data:8000
       WORKFLOW_URL: http://workflow:8000
       AI_URL: http://opencity-ai:8000
-      INTERNAL_GATEWAY_SECRET: ${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}
+      INTERNAL_GATEWAY_SECRET: ${OPENCITY_GATEWAY_SECRET:-${INTERNAL_GATEWAY_SECRET:?Create .env from dxos-core/.env.example}}
+      DXOS_CONNECTION_TOKEN: ${DXOS_CONNECTION_TOKEN:-}
+      CORE_GATEWAY_URL: http://gateway:8000
       NEWS_DB_PATH: /service/data/bulletins.sqlite3
       SURVEY_DB_PATH: /service/data/surveys.sqlite3
       REPORT_DB_PATH: /service/data/report-routing.sqlite3

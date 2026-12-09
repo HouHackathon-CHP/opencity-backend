@@ -6,6 +6,8 @@ __pycache__/
 .venv/
 *.pyc
 .env
+.env.connections*
+.env.tmp
 data/*
 !data/README.md
 !data/LICENSE-wards-MIT.txt

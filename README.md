@@ -33,6 +33,32 @@ See the [AI training data guide](docs/ai-training-data.md) for dispatcher labels
 
 ## Local stack
 
+### Register OpenCity as a connected application
+
+After upgrading Core, obtain a tenant administrator's Keycloak access token and set
+`DXOS_TOKEN` in your terminal. In this repository run:
+
+```powershell
+python scripts/register_connection.py --gateway http://localhost:8000
+docker compose up -d --no-build --no-deps opencity-backend opencity-ai
+```
+
+The script installs `integration/manifest.json`, creates a scoped backend credential,
+and writes `OPENCITY_GATEWAY_SECRET` and `DXOS_CONNECTION_TOKEN` into the ignored local
+`.env`, preserving existing settings. Compose uses those values on the next recreate.
+Use `--rotate` to replace and revoke the locally saved connection credential. Keep a
+protected backup of `.env`: the inbound application secret is only returned on first
+installation. Build the updated backend/Core images before switching an existing stack.
+
+The backend then calls Data/Workflow through the gateway with its scoped credential,
+and no longer receives Core's internal shared secret. Core restricts it to `field-report`
+records, `report-handling` workflows and the explicit scopes in its manifest. The
+`identity.delegate` scope trusts this backend to represent its users; tenant is fixed
+by the credential and delegated roles are capped to `citizen` and `operator`.
+The admin console at `/admin/connections` can upgrade, disable, re-enable or revoke
+credentials. This platform administration page calls Core directly, so it remains
+usable when the OpenCity business API has been disabled.
+
 Keep `dxos-core`, `opencity-backend`, `opencity-ai`, and `opencity-frontend` as sibling directories. From `opencity-backend`, start the complete web demo with Docker and Compose 2.20 or newer.
 
 ```sh
@@ -167,3 +193,5 @@ Apache-2.0. [LICENSE](LICENSE) contains the full text. The five direct Python pa
 New report workflows run on Flowable through the existing core API. Assignment passes `due_at`; reassignment updates the timer. Escalation keeps the core state `assigned` and adds `sla_escalated`; report responses include `workflow_engine`. Legacy JSON instances remain supported. Scanner failures (503) and detections (422) reject photo preflight before report creation; later failures are not an atomic rollback of the complete operation.
 
 The core also supports declarative applications through `/api/apps`, separate from `/api/opencity`. This backend remains a coded domain application; it is not necessary to convert maps, traffic simulation or specialized logic into manifests. See [architecture](docs/architecture.md) and the [integration guide](https://houhackathon-chp.github.io/opencity-documents/architecture/application-integration/).
+
+The independent Plug & Play example is [dxos-procurement](https://github.com/HouHackathon-CHP/dxos-procurement): an internal purchase request package and its own portal. It runs with Core alone and does not use OpenCity APIs or datasets.

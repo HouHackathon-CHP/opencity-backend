@@ -1,0 +1,23 @@
+{
+  "format": "dxos.connection.v1",
+  "id": "opencity",
+  "name": "OpenCity",
+  "version": "1.0.0",
+  "backend_port": 8000,
+  "entrypoint": "/",
+  "scopes": [
+    "records.read", "records.write", "objects.read", "objects.write", "objects.scan",
+    "workflow.read", "workflow.start", "workflow.act", "identity.delegate"
+  ],
+  "record_kinds": ["field-report"],
+  "workflow_keys": ["report-handling"],
+  "delegation_roles": ["citizen", "operator"],
+  "public_get": [
+    "docs", "redoc", "openapi.json", "bulletins", "bulletins/{id}", "hotlines",
+    "air-quality/summary", "air-quality/stations", "air-quality/stations/{id}",
+    "bus/routes", "bus/routes/{id}", "bus/stops", "bus/stops/{id}", "bus/find", "bus/walk-route", "bus/audit",
+    "traffic-simulation/summary", "traffic-simulation/segments", "traffic-simulation/frame",
+    "tourism", "tourism/destinations", "tourism/categories", "tourism/districts", "facilities",
+    "parking", "parking/footprints", "parking/{id}", "wards", "wards/{id}"
+  ]
+}
